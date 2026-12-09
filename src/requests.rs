@@ -651,6 +651,12 @@ pub struct ViewDataGetCancelable<'a> {
   /// Сортировка по колонке (опционально, например, `"C_2 ASC"`).
   #[serde(rename = "@OrderBy", default, skip_serializing_if = "Option::is_none")]
   pub order_by: Option<&'a str>,
+  /// Фильтр по коллекции.
+  #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+  pub collection_filter: Option<CollectionFilter<'a>>,
+  /// Фильтр по классу.
+  #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+  pub class_filter: Option<ClassFilter<'a>>,
   #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
   pub additional_filter_bind: Option<AdditionalFilterBind<'a>>,
   #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
@@ -669,6 +675,8 @@ impl Default for ViewDataGetCancelable<'_> {
       allow_timestamp_milliseconds: true,
       rows_limit: Some(10),
       order_by: None,
+      collection_filter: None,
+      class_filter: None,
       additional_filter_bind: None,
       object_filter: None,
       user_filter: None,
@@ -685,12 +693,31 @@ pub struct ViewDataCountGetCancelable<'a> {
   pub view_short_name: &'a str,
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
+  /// Фильтр по коллекции.
+  #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+  pub collection_filter: Option<CollectionFilter<'a>>,
+  /// Фильтр по классу.
+  #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+  pub class_filter: Option<ClassFilter<'a>>,
   #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
   pub additional_filter_bind: Option<AdditionalFilterBind<'a>>,
   #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
   pub object_filter: Option<ObjectFilter>,
   #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
   pub user_filter: Option<UserFilter<'a>>,
+}
+
+/// Фильтр по коллекции.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CollectionFilter<'a> {
+  #[serde(rename = "@CollectionID")]
+  pub collection_id: &'a str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ClassFilter<'a> {
+  #[serde(rename = "$value")]
+  pub class_info: &'a ClassInfo<'a>,
 }
 
 /// Дополнительная привязка фильтра для представления.

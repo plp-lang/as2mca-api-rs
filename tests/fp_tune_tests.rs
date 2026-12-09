@@ -1,6 +1,6 @@
 use as2mca_api::requests::{
-  CaseInsensitiveFilter, ControlState, Filter, MethodExecute, MethodValidate, MethodValidateDefault, Object,
-  ObjectFilter, UserFilter, ViewDataCountGetCancelable, ViewDataGetCancelable,
+  CaseInsensitiveFilter, CollectionFilter, ControlState, Filter, MethodExecute, MethodValidate, MethodValidateDefault,
+  Object, ObjectFilter, UserFilter, ViewDataCountGetCancelable, ViewDataGetCancelable,
 };
 use rstest::rstest;
 
@@ -26,7 +26,7 @@ async fn test_fp_tune(#[future] ctx: Context) {
   // Поиск необходимых для теста операций и представлений
 
   let views = client.class_views_get(session_id, CLASS_SHORT_NAME).await.unwrap();
-  let _view_id = views.iter().find(|v| v.short_name == VIEW_SHORT_NAME).unwrap().id;
+  let view_id = views.iter().find(|v| v.short_name == VIEW_SHORT_NAME).unwrap().id;
 
   let methods = client.class_methods_get(session_id, CLASS_SHORT_NAME).await.unwrap();
   let method_create_id = methods
@@ -196,6 +196,18 @@ async fn test_fp_tune(#[future] ctx: Context) {
 
   // Проверяем наличие созданого тестового экземпляра
 
+  // Получаем колонки представления
+  let columns = client.view_columns_get(session_id, view_id).await.unwrap();
+
+  // Находим колоку "Значения настройки" и class_id её значений
+  let target_class_id = columns
+    .iter()
+    .find(|v| v.alias == "VALUES")
+    .unwrap()
+    .target_class_id
+    .clone()
+    .unwrap();
+
   let count = client
     .view_data_count_get_cancelable(&ViewDataCountGetCancelable {
       session_id,
@@ -208,6 +220,7 @@ async fn test_fp_tune(#[future] ctx: Context) {
     .unwrap();
   assert_eq!(count, 1);
 
+  // Получаем созданый экземпляр по ID
   let data = client
     .view_data_get_cancelable(&ViewDataGetCancelable {
       session_id,
@@ -223,6 +236,45 @@ async fn test_fp_tune(#[future] ctx: Context) {
   let row_code = row.row_item.iter().find(|v| v.column_name == "C_2").unwrap();
   let object_code = row_code.value.clone();
   assert_eq!(&object_code, TEST_OBJECT_VALUE);
+
+  // Получаем ссылку на значения параметра
+  let row_value_ref = row.row_item.iter().find(|v| v.column_name == "REF5").unwrap();
+  let value_ref = row_value_ref.value.clone();
+
+  // Получаем список представлений для структуры "Настройки. Значения"
+  let fp_tune_val_views = client.class_views_get(session_id, &target_class_id).await.unwrap();
+
+  // Получаем представление по умолчанию или единственное представление
+  let fp_tune_val_view = fp_tune_val_views
+    .iter()
+    .find(|v| v.is_default)
+    .or_else(|| fp_tune_val_views.first())
+    .unwrap();
+
+  let values = client
+    .view_data_get_cancelable(&ViewDataGetCancelable {
+      session_id,
+      view_short_name: &fp_tune_val_view.short_name,
+      class_id: &target_class_id,
+      collection_filter: Some(CollectionFilter {
+        collection_id: &value_ref,
+      }),
+      ..Default::default()
+    })
+    .await
+    .unwrap();
+
+  assert_eq!(
+    values
+      .first()
+      .unwrap()
+      .row_item
+      .iter()
+      .find(|v| v.column_name == "C_1")
+      .unwrap()
+      .value,
+    "Да"
+  );
 
   // Блокируем тестовый экземпляр
 
