@@ -46,6 +46,7 @@ pub enum ResponseBody {
   PipeText(PipeText),
   BackwardReferences(BackwardReferences),
   ViewData(ViewData),
+  CountCancelable(CountCancelable),
   Transitions(Transitions),
   States(States),
   Columns(Columns),
@@ -743,6 +744,13 @@ pub struct MethodFrame {
 pub struct ViewData {
   #[serde(default, rename = "$value")]
   pub row: Vec<Row>,
+}
+
+// Кол-во данных в представлении.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CountCancelable {
+  #[serde(rename = "@Value")]
+  pub value: i64,
 }
 
 /// Строка данных представления.

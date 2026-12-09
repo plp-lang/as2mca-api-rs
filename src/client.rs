@@ -20,7 +20,8 @@ use crate::{
     Request, SessionInit, SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet,
     SystemHelpSystemInfoGet, SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck,
     SystemServerVersionGet, SystemSettingGet, SystemSettingsGet, SystemUserPrivilegedGet, TypesGet,
-    UserBelongsGroupCheck, UserInfoGet, UserProfilePropertyGet, ViewColumnsGet, ViewDataGetCancelable, XML_HEADER,
+    UserBelongsGroupCheck, UserInfoGet, UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable,
+    ViewDataGetCancelable, XML_HEADER,
   },
   responses::{
     BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, Method, MethodFrame, MethodParameter,
@@ -1532,6 +1533,28 @@ impl Client {
       ResponseBody::ViewData(data) => Ok(data.row),
       _ => Err(Error::UnexpectedResponse {
         expected: "ViewData".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  /// Получает кол-во данных представления (табличные данные). с возможностью отмены.
+  ///
+  /// # Arguments
+  /// * `req` – структура [`ViewDataCountGetCancelable`] с параметрами фильтрации.
+  ///
+  /// # Returns
+  /// Кол-во строк.
+  ///
+  /// # Errors
+  /// Стандартные ошибки API и сетевые ошибки.
+  #[instrument(skip(self), err, fields(method = "view_data_count_get_cancelable"))]
+  pub async fn view_data_count_get_cancelable(&self, req: &ViewDataCountGetCancelable<'_>) -> Result<i64> {
+    let body = self.api(req).await?;
+    match body {
+      ResponseBody::CountCancelable(data) => Ok(data.value),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "CountCancelable".to_string(),
         actual: format!("{body:?}"),
       }),
     }

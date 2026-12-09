@@ -676,6 +676,23 @@ impl Default for ViewDataGetCancelable<'_> {
   }
 }
 
+/// Запрос на кол-во данных представления с возможностью отмены.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
+pub struct ViewDataCountGetCancelable<'a> {
+  #[serde(rename = "@SessionID")]
+  pub session_id: &'a str,
+  #[serde(rename = "@ViewShortName")]
+  pub view_short_name: &'a str,
+  #[serde(rename = "@ClassID")]
+  pub class_id: &'a str,
+  #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
+  pub additional_filter_bind: Option<AdditionalFilterBind<'a>>,
+  #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
+  pub object_filter: Option<ObjectFilter>,
+  #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
+  pub user_filter: Option<UserFilter<'a>>,
+}
+
 /// Дополнительная привязка фильтра для представления.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AdditionalFilterBind<'a> {

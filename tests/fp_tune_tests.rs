@@ -1,6 +1,6 @@
 use as2mca_api::requests::{
   CaseInsensitiveFilter, ControlState, Filter, MethodExecute, MethodValidate, MethodValidateDefault, Object,
-  ObjectFilter, UserFilter, ViewDataGetCancelable,
+  ObjectFilter, UserFilter, ViewDataCountGetCancelable, ViewDataGetCancelable,
 };
 use rstest::rstest;
 
@@ -195,6 +195,18 @@ async fn test_fp_tune(#[future] ctx: Context) {
   assert_eq!(prev_frame_id, None);
 
   // Проверяем наличие созданого тестового экземпляра
+
+  let count = client
+    .view_data_count_get_cancelable(&ViewDataCountGetCancelable {
+      session_id,
+      class_id: CLASS_SHORT_NAME,
+      view_short_name: VIEW_SHORT_NAME,
+      object_filter: Some(ObjectFilter { object_id }),
+      ..Default::default()
+    })
+    .await
+    .unwrap();
+  assert_eq!(count, 1);
 
   let data = client
     .view_data_get_cancelable(&ViewDataGetCancelable {
