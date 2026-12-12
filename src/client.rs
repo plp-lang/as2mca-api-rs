@@ -854,7 +854,7 @@ impl Client {
   ///
   /// # Examples
   /// ```ignore
-  /// client.embedded_interaction_post(&session.session_id, "ExitApplication")).await?;
+  /// client.embedded_interaction_post(&session.session_id, "ExitApplication").await?;
   /// println!("Embedded interaction posted.");
   /// ```
   #[instrument(skip(self), err, fields(method = "embedded_interaction_post"))]
@@ -1153,7 +1153,7 @@ impl Client {
   /// * `class_id` – короткое имя ТБП.
   ///
   /// # Returns
-  /// Структура [`Transitions`].
+  /// Список переходов из [`crate::responses::Transitions`].
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
@@ -1175,7 +1175,7 @@ impl Client {
   /// * `class_id` – короткое имя ТБП.
   ///
   /// # Returns
-  /// Структура [`States`].
+  /// Список состояний из [`crate::responses::States`].
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
@@ -1219,7 +1219,7 @@ impl Client {
   /// * `class_id` – короткое имя родительского ТБП.
   ///
   /// # Returns
-  /// Структура [`ChildClasses`].
+  /// Список дочерних классов из [`crate::responses::ChildClasses`].
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.

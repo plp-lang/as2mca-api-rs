@@ -13,19 +13,30 @@
 use reqwest::header::InvalidHeaderValue;
 use thiserror::Error;
 
+/// Ошибка при подготовке запроса, его отправке или обработке ответа сервера.
 #[derive(Error, Debug)]
 pub enum Error {
+  /// Сервер вернул элемент `<Error>` в XML-ответе.
   #[error("API request failed: code: {status_code}, message: {message}, details: {details}")]
   Api {
+    /// HTTP-статус ответа.
     status_code: reqwest::StatusCode,
+    /// Сообщение из `Error/@Text`.
     message: String,
+    /// Подробности из `ServerErrorInfo/@Text`.
     details: String,
   },
 
+  /// Ответ разобран, но содержит вариант, который метод не ожидал.
   #[error(
     "Unexpected server response (expected: {expected}). The server API has changed and is incompatible with the current library version. Please open an issue in the project repository and include the details below. Received data: {actual}"
   )]
-  UnexpectedResponse { expected: String, actual: String },
+  UnexpectedResponse {
+    /// Название ожидаемого варианта.
+    expected: String,
+    /// Отладочное представление разобранного ответа.
+    actual: String,
+  },
 
   #[error("Not found session id")]
   NotFoundSessionId,
@@ -39,11 +50,13 @@ pub enum Error {
   #[error("Header value error: {0}")]
   InvalidHeaderValue(#[from] InvalidHeaderValue),
 
+  /// XML-ответ не удалось разобрать как поддерживаемую структуру.
   #[error(
     "XML deserialization error: {0}. The server API has changed and is incompatible with the current library version. Please open an issue in the project repository and include the details below."
   )]
   XmlDeserializeError(#[from] quick_xml::DeError),
 
+  /// Структуру запроса не удалось сериализовать в XML.
   #[error(
     "XML serialization error: {0}. The server API has changed and is incompatible with the current library version. Please open an issue in the project repository and include the details below."
   )]

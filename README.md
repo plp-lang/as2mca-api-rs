@@ -45,6 +45,7 @@
 
 ## Полезные ссылки
 
+- [Справочник по XML-протоколу и поддержке команд в Rust](docs/protocol.md)
 - Библиотека на [crates.io](https://crates.io/crates/as2mca-api)
 - Альтернативная реализация на **Typescript**: [npm](https://www.npmjs.com/package/as2mca-api) | [source](https://github.com/plp-lang/as2mca-api-ts)
 

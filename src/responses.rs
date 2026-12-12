@@ -22,6 +22,7 @@ use crate::serde_helpers::{empty_string_as_none, string_as_bool, string_as_optio
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename = "Response")]
 pub struct Response {
+  /// Результат команды внутри `<Response>`.
   #[serde(rename = "$value")]
   pub body: ResponseBody,
 }
@@ -89,8 +90,10 @@ pub struct Done {}
 /// Структура ошибки API.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Error {
+  /// Сообщение об ошибке. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Text")]
   pub text: String,
+  /// Подробности ошибки. В XML элемент может отсутствовать; эта модель требует его наличия.
   #[serde(rename = "ServerErrorInfo")]
   pub body: ServerErrorInfo,
 }
@@ -98,6 +101,7 @@ pub struct Error {
 /// Детали серверной ошибки.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerErrorInfo {
+  /// Текст ошибки. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Text")]
   pub text: String,
 }
@@ -109,8 +113,10 @@ pub struct ServerErrorInfo {
 /// Ответ с данными успешно инициализированной сессии.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Session {
+  /// Идентификатор открытой сессии. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ID")]
   pub session_id: String,
+  /// Имя отладочного канала.
   #[serde(rename = "@DebugPipeName")]
   pub debug_pipe_name: String,
 }
@@ -118,6 +124,7 @@ pub struct Session {
 /// Ответ с URL для авторизации.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AuthenticationURL {
+  /// Относительный URL для авторизации. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@URL")]
   pub url: String,
 }
@@ -129,6 +136,7 @@ pub struct AuthenticationURL {
 /// Информация о версии протокола.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProtocolInfo {
+  /// Версия XML-протокола из настроек сервера.
   #[serde(rename = "@Version")]
   pub version: String,
 }
@@ -136,25 +144,33 @@ pub struct ProtocolInfo {
 /// Информация о версии сервера.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerInfo {
+  /// Версия базы данных (например, "12.2.0.1").
   #[serde(rename = "@Version")]
   pub version: String,
 }
 
-/// Информация о системе.
+/// Информация о ядре системы.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CoreInfo {
+  /// Код аудитора (например, "AUD"). Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Auditor")]
   pub auditor: String,
+  /// Владелец (например, "IBS"). Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Owner")]
   pub owner: String,
+  /// Версия ТЯ (например, "7.6"). Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Version")]
   pub version: String,
+  /// Номер сборки. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Build")]
   pub build: String,
+  /// Ревизия. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Revision")]
   pub revision: String,
+  /// Версия сервера приложений. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ASVersion")]
   pub as_version: String,
+  /// Дата сборки сервера приложений в формате `dd/MM/yyyy HH:mm:ss`. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ASWARDate")]
   pub aswar_date: String,
 }
@@ -176,6 +192,7 @@ pub struct SystemContextInfo {
 /// Список системных настроек.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
+  /// Список настроек, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<Setting>,
 }
@@ -183,8 +200,10 @@ pub struct Settings {
 /// Конкретная системная настройка (ключ-значение).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Setting {
+  /// Имя настройки.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// Значение настройки.
   #[serde(default, rename = "@Value", skip_serializing_if = "Option::is_none")]
   pub value: Option<String>,
 }
@@ -192,6 +211,7 @@ pub struct Setting {
 /// Результат проверки доступности NOVO.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NovoAllowedCheckResult {
+  /// Признак доступности `NOVO`.
   #[serde(rename = "@Value", with = "string_as_bool")]
   pub value: bool,
 }
@@ -199,6 +219,7 @@ pub struct NovoAllowedCheckResult {
 /// Информация о включенности системной опции.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OptionInfo {
+  /// `true`, если опция включена.
   #[serde(rename = "@Enabled", with = "string_as_bool")]
   pub enabled: bool,
 }
@@ -206,6 +227,7 @@ pub struct OptionInfo {
 /// Значение системного параметра.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemInfo {
+  /// Значение системного параметра. Пустая строка преобразуется в `None`.
   #[serde(
     default,
     rename = "@Value",
@@ -218,6 +240,7 @@ pub struct SystemInfo {
 /// Значение системного ограничения (лимита).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limit {
+  /// Значение системного лимита.
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -225,6 +248,7 @@ pub struct Limit {
 /// Значение атрибута системного контекста.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Attribute {
+  /// Значение атрибута системного контекста. Пустая строка преобразуется в `None`.
   #[serde(
     default,
     rename = "@Value",
@@ -237,6 +261,7 @@ pub struct Attribute {
 /// Имя приложения
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Application {
+  /// Имя приложения.
   #[serde(rename = "@Name")]
   pub name: String,
 }
@@ -244,6 +269,7 @@ pub struct Application {
 /// Количество элементов в справочной системе.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HelpSystemInfo {
+  /// Количество элементов в справочной системе.
   #[serde(rename = "@ItemsCount")]
   pub items_count: u64,
 }
@@ -251,6 +277,7 @@ pub struct HelpSystemInfo {
 /// URL-адрес ресурса WebView-модуля.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StreamData {
+  /// Адрес отдельного запроса для передачи данных. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@URL")]
   pub url: String,
 }
@@ -262,10 +289,13 @@ pub struct StreamData {
 /// Базовая информация о пользователе.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct User {
+  /// Полное имя (ФИО). Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// Короткое имя в системе. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ShortName")]
   pub short_name: String,
+  /// Строка параметров, разделённых `|`. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Properties")]
   pub properties: String,
 }
@@ -273,6 +303,7 @@ pub struct User {
 /// Информация о привилегиях пользователя.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserPrivileged {
+  /// `true`, если у пользователя есть привилегии.
   #[serde(rename = "@IsPrivileged", with = "string_as_bool")]
   pub is_privileged: bool,
 }
@@ -290,6 +321,7 @@ pub enum UserContent {
 /// Значение свойства профиля пользователя.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserProfileProperty {
+  /// Значение свойства. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -297,6 +329,7 @@ pub struct UserProfileProperty {
 /// Универсальный результат проверки (например, вхождения в группу).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CheckResult {
+  /// Результат проверки. Возможные значения зависят от команды. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -308,6 +341,7 @@ pub struct CheckResult {
 /// Текст из отладочного канала.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PipeText {
+  /// Текст из канала.
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -315,6 +349,7 @@ pub struct PipeText {
 /// Отладочный текст.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DebugText {
+  /// Отладочная информация (может быть пустой).
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -326,8 +361,10 @@ pub struct DebugText {
 /// Идентификатор ТБП и ключ архива экземпляра.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObjectClassAndArchiveKey {
+  /// Короткое имя текущего ТБП экземпляра.
   #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
   pub class_id: Option<String>,
+  /// Ключ архива.
   #[serde(rename = "@ArchiveKey", default, skip_serializing_if = "Option::is_none")]
   pub archive_key: Option<String>,
 }
@@ -335,12 +372,16 @@ pub struct ObjectClassAndArchiveKey {
 /// Обратная ссылка на экземпляр.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackwardReference {
+  /// Короткое имя ТБП, которому принадлежит обратная ссылка.
   #[serde(rename = "@ClassID")]
   pub class_id: String,
+  /// Полное имя ТБП.
   #[serde(rename = "@ClassName")]
   pub class_name: String,
+  /// Квалификатор.
   #[serde(rename = "@Qual")]
   pub qual: String,
+  /// Имя квалификатора.
   #[serde(rename = "@QualName")]
   pub qual_name: String,
 }
@@ -348,6 +389,7 @@ pub struct BackwardReference {
 /// Список обратных ссылок.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackwardReferences {
+  /// Список обратных ссылок, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<BackwardReference>,
 }
@@ -355,14 +397,19 @@ pub struct BackwardReferences {
 /// Переход состояний ТБП.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Transition {
+  /// Идентификатор перехода.
   #[serde(rename = "@ID")]
   pub id: i64,
+  /// Название перехода. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// Короткое имя операции.
   #[serde(rename = "@MethodShortName", deserialize_with = "empty_string_as_none::deserialize")]
   pub method_short_name: Option<String>,
+  /// Идентификатор начального состояния. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@InitialStateID")]
   pub initial_state_id: String,
+  /// Идентификатор конечного состояния. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@FinalStateID")]
   pub final_state_id: String,
 }
@@ -370,6 +417,7 @@ pub struct Transition {
 /// Список переходов.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Transitions {
+  /// Список переходов, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub transitions: Vec<Transition>,
 }
@@ -377,10 +425,13 @@ pub struct Transitions {
 /// Состояние ТБП.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct State {
+  /// Идентификатор состояния. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ID")]
   pub id: String,
+  /// Название состояния. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// `"1"`, если фильтр класса поддерживает проверку на `NULL`, иначе `"0"`.
   #[serde(rename = "@IndexUse")]
   pub index_use: i64,
 }
@@ -388,6 +439,7 @@ pub struct State {
 /// Список состояний.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct States {
+  /// Список состояний, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub states: Vec<State>,
 }
@@ -395,6 +447,7 @@ pub struct States {
 /// Дочерний ТБП.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChildClass {
+  /// Короткое имя дочернего ТБП. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ID")]
   pub id: String,
 }
@@ -402,6 +455,7 @@ pub struct ChildClass {
 /// Список дочерних ТБП.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChildClasses {
+  /// Список дочерних классов, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub child_classes: Vec<ChildClass>,
 }
@@ -429,15 +483,19 @@ pub struct Method {
   #[serde(rename = "@Type")]
   pub r#type: MethodType,
 
+  /// Идентификатор класса формы. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@FormClassID")]
   pub form_class_id: String,
+  /// Свойства.
   #[serde(rename = "@Properties")]
   pub properties: String,
   #[serde(rename = "@Distance")]
   pub distance: u8,
+  /// Короткое имя вызываемого объекта.
   #[serde(rename = "@CallableShortName")]
   pub callable_short_name: String,
 
+  /// Идентификатор клиент-скрипта.
   #[serde(rename = "@ScriptID", default, skip_serializing_if = "Option::is_none")]
   pub script_id: Option<String>,
 
@@ -445,12 +503,16 @@ pub struct Method {
   #[serde(rename = "@ResultClassID", default, skip_serializing_if = "Option::is_none")]
   pub result_class_id: Option<String>,
 
+  /// Вызывается пользователем.
   #[serde(rename = "@UserDriven", default, skip_serializing_if = "Option::is_none")]
   pub user_driven: Option<u8>,
+  /// Идентификатор формы.
   #[serde(rename = "@FormID", default, skip_serializing_if = "Option::is_none")]
   pub form_id: Option<i64>,
+  /// Тип отчёта.
   #[serde(rename = "@ReportType", default, skip_serializing_if = "Option::is_none")]
   pub report_type: Option<String>,
+  /// Шаблон отчёта.
   #[serde(rename = "@ReportTemplate", default, skip_serializing_if = "Option::is_none")]
   pub report_template: Option<String>,
 }
@@ -487,6 +549,7 @@ pub enum MethodType {
 /// Список операций.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Methods {
+  /// Список операций, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<Method>,
 }
@@ -497,19 +560,26 @@ pub struct MethodParameter {
   /// Короткое имя параметра.
   #[serde(rename = "@ShortName")]
   pub short_name: String,
+  /// Идентификатор класса. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ClassID")]
   pub class_id: String,
+  /// Позиция.
   #[serde(rename = "@Position")]
   pub position: u32,
+  /// Тип ссылки.
   #[serde(rename = "@ReferenceType")]
   pub reference_type: ReferenceType,
+  /// Направление.
   #[serde(rename = "@Direction")]
   pub direction: Direction,
 
+  /// Идентификатор представления.
   #[serde(rename = "@ViewID", default, skip_serializing_if = "Option::is_none")]
   pub view_id: Option<i64>,
+  /// Класс представления.
   #[serde(rename = "@ViewClassID", default, skip_serializing_if = "Option::is_none")]
   pub view_class_id: Option<String>,
+  /// Фильтр представления.
   #[serde(rename = "@ViewFilter", default, skip_serializing_if = "Option::is_none")]
   pub view_filter: Option<String>,
 
@@ -552,6 +622,7 @@ pub enum Direction {
 /// Список входных параметров.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodParameters {
+  /// Список параметров, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub parameters: Vec<MethodParameter>,
 }
@@ -565,8 +636,10 @@ pub struct MethodVariable {
   /// ТБП переменной.
   #[serde(rename = "@ClassID")]
   pub class_id: String,
+  /// Позиция.
   #[serde(rename = "@Position")]
   pub position: u32,
+  /// Тип ссылки.
   #[serde(rename = "@ReferenceType")]
   pub reference_type: ReferenceType,
 }
@@ -574,6 +647,7 @@ pub struct MethodVariable {
 /// Список публичных переменных.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodVariables {
+  /// Список переменных, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub variables: Vec<MethodVariable>,
 }
@@ -681,6 +755,7 @@ pub enum ControlType {
 /// Спиcок элементов на форме.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Controls {
+  /// Список элементов, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub controls: Vec<Control>,
 }
@@ -688,10 +763,13 @@ pub struct Controls {
 /// Результат выполнения блока `Validate`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Validate {
+  /// Отладочный текст.
   #[serde(default, rename = "@DebugText", skip_serializing_if = "Option::is_none")]
   pub debug_text: Option<String>,
+  /// Идентификатор объекта.
   #[serde(rename = "@ObjectID", default, skip_serializing_if = "Option::is_none")]
   pub object_id: Option<i64>,
+  /// Состояния элементов формы.
   #[serde(rename = "ControlsStates", skip_serializing_if = "Option::is_none")]
   pub controls_states: Option<ControlsStates>,
 }
@@ -699,8 +777,10 @@ pub struct Validate {
 /// Состояние элемента на форме.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ControlState {
+  /// Идентификатор элемента формы.
   #[serde(rename = "@ID")]
   pub id: i64,
+  /// Значение элемента формы.
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -709,14 +789,18 @@ pub struct ControlState {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename = "Result")]
 pub struct MethodResult {
+  /// Возвращаемое значение метода в строковом виде.
   #[serde(default, rename = "@Value", skip_serializing_if = "Option::is_none")]
   pub value: Option<String>,
+  /// Состояния элементов формы.
   #[serde(rename = "ControlsStates", skip_serializing_if = "Option::is_none")]
   pub controls_states: Option<ControlsStates>,
 }
 
+/// Состояния элементов управления формы.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ControlsStates {
+  /// Состояния элементов управления формы.
   #[serde(rename = "ControlState", default, skip_serializing_if = "Vec::is_empty")]
   pub items: Vec<ControlState>,
 }
@@ -724,13 +808,15 @@ pub struct ControlsStates {
 /// Клиент-скрипт
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClientScript {
+  /// Текст скрипта. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Text")]
   pub text: String,
 }
 
-// Информация об открытой форме.
+/// Информация об открытой форме.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodFrame {
+  /// Идентификатор формы.
   #[serde(rename = "@FrameID", default, skip_serializing_if = "Option::is_none")]
   pub frame_id: Option<i64>,
 }
@@ -742,13 +828,15 @@ pub struct MethodFrame {
 /// Данные представления.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewData {
+  /// Строки данных. Список пуст, если сервер не вернул ни одной строки.
   #[serde(default, rename = "$value")]
   pub row: Vec<Row>,
 }
 
-// Кол-во данных в представлении.
+/// Количество строк в представлении.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CountCancelable {
+  /// Количество строк в представлении.
   #[serde(rename = "@Value")]
   pub value: i64,
 }
@@ -756,6 +844,7 @@ pub struct CountCancelable {
 /// Строка данных представления.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Row {
+  /// Значения колонок одной строки.
   #[serde(default, rename = "$value")]
   pub row_item: Vec<RowItem>,
 }
@@ -763,8 +852,10 @@ pub struct Row {
 /// Значение колонки в строке.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RowItem {
+  /// Имя колонки.
   #[serde(rename = "@ColumnName")]
   pub column_name: String,
+  /// Строковое значение колонки.
   #[serde(rename = "@Value")]
   pub value: String,
 }
@@ -772,26 +863,37 @@ pub struct RowItem {
 /// Описание колонки представления.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Column {
+  /// Имя колонки. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// Ширина.
   #[serde(rename = "@Width")]
   pub width: u32,
+  /// Выравнивание.
   #[serde(rename = "@Align")]
   pub align: Align,
+  /// Позиция.
   #[serde(rename = "@Position")]
   pub position: u32,
+  /// Квалификатор.
   #[serde(rename = "@Qual")]
   pub qual: String,
+  /// Псевдоним.
   #[serde(rename = "@Alias")]
   pub alias: String,
+  /// Базовый тип.
   #[serde(rename = "@Base")]
   pub base: ColumnBase,
+  /// Указывает, можно ли менять ширину колонки.
   #[serde(rename = "@IsSizeable", with = "string_as_bool")]
   pub is_sizeable: bool,
+  /// Видимость.
   #[serde(rename = "@IsInvisible")]
   pub is_invisible: Invisible,
+  /// Возможность выполнения операции.
   #[serde(rename = "@AbilityPerformOperation")]
   pub ability_perform_operation: bool,
+  /// Признак колонки со стилями ячеек.
   #[serde(
     rename = "@IsCellStyle",
     default,
@@ -799,6 +901,7 @@ pub struct Column {
     skip_serializing_if = "Option::is_none"
   )]
   pub is_cell_style: Option<bool>,
+  /// Указывает, можно ли редактировать ячейки колонки.
   #[serde(
     rename = "@IsEditable",
     default,
@@ -806,12 +909,16 @@ pub struct Column {
     skip_serializing_if = "Option::is_none"
   )]
   pub is_editable: Option<bool>,
+  /// Идентификатор ссылки.
   #[serde(rename = "@ReferenceID", default, skip_serializing_if = "Option::is_none")]
   pub reference_id: Option<String>,
+  /// Идентификатор целевого класса.
   #[serde(rename = "@TargetClassID", default, skip_serializing_if = "Option::is_none")]
   pub target_class_id: Option<String>,
+  /// Тип ссылки.
   #[serde(rename = "@ReferenceType", default, skip_serializing_if = "Option::is_none")]
   pub reference_type: Option<u8>,
+  /// Логирование.
   #[serde(rename = "@Logging", default, skip_serializing_if = "Option::is_none")]
   pub logging: Option<Logging>,
 }
@@ -836,10 +943,13 @@ pub enum ColumnBase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum Align {
+  /// `0`: по левому краю.
   #[serde(rename = "0")]
   Left = 0,
+  /// `1`: по центру.
   #[serde(rename = "1")]
   Center = 1,
+  /// `2`: по правому краю.
   #[serde(rename = "2")]
   Right = 2,
 }
@@ -848,10 +958,12 @@ pub enum Align {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum Invisible {
+  /// `0`: колонка видна.
   #[serde(rename = "0")]
   Visible = 0,
   #[serde(rename = "1")]
   Connection = 1,
+  /// `2`: колонка скрыта.
   #[serde(rename = "2")]
   Invisible = 2,
 }
@@ -859,8 +971,10 @@ pub enum Invisible {
 /// Логирование.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Logging {
+  /// `0`: логирование отключено.
   #[serde(rename = "0")]
   No,
+  /// `1`: логирование включено.
   #[serde(rename = "1")]
   Yes,
   #[serde(rename = "D")]
@@ -870,6 +984,7 @@ pub enum Logging {
 /// Список колонок.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Columns {
+  /// Список колонок, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<Column>,
 }
@@ -877,37 +992,53 @@ pub struct Columns {
 /// Описание представления.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct View {
+  /// Идентификатор представления.
   #[serde(rename = "@ID")]
   pub id: i64,
+  /// Название представления. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// Короткое имя представления. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ShortName")]
   pub short_name: String,
+  /// Признак представления по умолчанию.
   #[serde(rename = "@IsDefault")]
   pub is_default: bool,
+  /// Свойства.
   #[serde(rename = "@Properties")]
   pub properties: String,
+  /// Расстояние.
   #[serde(rename = "@Distance")]
   pub distance: u8,
+  /// Права объекта.
   #[serde(rename = "@ObjectRights")]
   pub object_rights: u8,
+  /// Признак вывода на принтер.
   #[serde(rename = "@ToPrinter")]
   pub to_printer: bool,
+  /// Признак вывода в файл.
   #[serde(rename = "@ToFile")]
   pub to_file: bool,
 
+  /// Сортировка.
   #[serde(rename = "@OrderBy", default, skip_serializing_if = "Option::is_none")]
   pub order_by: Option<String>,
+  /// Подсказки.
   #[serde(rename = "@Hints", default, skip_serializing_if = "Option::is_none")]
   pub hints: Option<String>,
+  /// Скрипт стиля ячеек.
   #[serde(rename = "@CellStyleScript", default, skip_serializing_if = "Option::is_none")]
   pub cell_style_script: Option<String>,
+  /// Идентификатор источника.
   #[serde(rename = "@SourceID", default, skip_serializing_if = "Option::is_none")]
   pub source_id: Option<i64>,
+  /// Идентификатор расширения.
   #[serde(rename = "@ExtensionID", default, skip_serializing_if = "Option::is_none")]
   pub extension_id: Option<i64>,
+  /// Короткое имя метода фильтра.
   #[serde(rename = "@FilterMethodShortName", default, skip_serializing_if = "Option::is_none")]
   pub filter_method_short_name: Option<String>,
+  /// Свойства метода фильтра.
   #[serde(rename = "@FilterMethodProperties", default, skip_serializing_if = "Option::is_none")]
   pub filter_method_properties: Option<String>,
 }
@@ -915,6 +1046,7 @@ pub struct View {
 /// Список представлений.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Views {
+  /// Список представлений, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<View>,
 }
@@ -926,6 +1058,7 @@ pub struct Views {
 /// Список справочников.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Guides {
+  /// Список классов-справочников, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<Class>,
 }
@@ -933,8 +1066,10 @@ pub struct Guides {
 /// Группа справочников.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GuidesGroup {
+  /// Идентификатор группы.
   #[serde(rename = "@ID")]
   pub id: String,
+  /// Название группы.
   #[serde(rename = "@Name")]
   pub name: String,
 }
@@ -942,6 +1077,7 @@ pub struct GuidesGroup {
 /// Список групп справочников.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GuidesGroups {
+  /// Список групп справочников, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<GuidesGroup>,
 }
@@ -949,6 +1085,7 @@ pub struct GuidesGroups {
 /// Список cправочников.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Classes {
+  /// Список классов, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<Class>,
 }
@@ -956,6 +1093,7 @@ pub struct Classes {
 /// Список ТПБ (не справочников).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Types {
+  /// Список классов, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<Class>,
 }
@@ -963,23 +1101,32 @@ pub struct Types {
 /// Описание ТБП (типа).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Class {
+  /// Короткое имя ТБП. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@ID")]
   pub id: String,
+  /// Полное имя ТБП. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Name")]
   pub name: String,
+  /// Идентификатор базового класса. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@BaseClassID")]
   pub base_class_id: String,
+  /// Идентификатор сущности.
   #[serde(rename = "@EntityID")]
   pub entity_id: String,
+  /// Признак типа ядра.
   #[serde(rename = "@IsKernelType", with = "string_as_bool")]
   pub is_kernel_type: bool,
+  /// Интерфейс класса.
   #[serde(rename = "@ClassInterface")]
   pub class_interface: String,
+  /// Флаги класса. В XML передаются строкой из 25 цифр.
   #[serde(rename = "@Flags")]
   pub flags: Flags,
 
+  /// Заголовок в меню.
   #[serde(rename = "@MenuCaption", default, skip_serializing_if = "Option::is_none")]
   pub menu_caption: Option<String>,
+  /// Признак доступности класса.
   #[serde(
     rename = "@IsAccessible",
     default,
@@ -987,14 +1134,19 @@ pub struct Class {
     with = "string_as_option_bool"
   )]
   pub is_accessible: Option<bool>,
+  /// Длина отступа.
   #[serde(rename = "@PadLength", default, skip_serializing_if = "Option::is_none")]
   pub pad_length: Option<u8>,
+  /// Размер данных.
   #[serde(rename = "@DataSize", default, skip_serializing_if = "Option::is_none")]
   pub data_size: Option<u32>,
+  /// Точность данных.
   #[serde(rename = "@DataPrecision", default, skip_serializing_if = "Option::is_none")]
   pub data_precision: Option<u8>,
+  /// Свойства.
   #[serde(rename = "@Properties", default, skip_serializing_if = "Option::is_none")]
   pub properties: Option<String>,
+  /// Идентификатор группы.
   #[serde(rename = "@GroupID", default, skip_serializing_if = "Option::is_none")]
   pub group_id: Option<String>,
 }
@@ -1013,12 +1165,15 @@ pub enum BaseClassID {
 /// Результат блокировки экземпляра
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LockResult {
+  /// Сообщение об ошибке (если блокировка не удалась).
   #[serde(rename = "@Message", default, skip_serializing_if = "Option::is_none")]
   pub message: Option<String>,
 }
 
-/// Флаги с тремя состояниями: 0 (выключен), 1 (включен), 2 (специальный/альтернативный)
-/// Хранятся как массив из 25 значений.
+/// Строковые флаги, представленные массивом из 25 значений.
+///
+/// При разборе принимаются цифры от `0` до `3`. Значения `0`, `1` и `2` обозначают
+/// выключенный, включённый и специальный режим соответственно.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Flags([u8; 25]);

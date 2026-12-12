@@ -28,6 +28,7 @@ pub const XML_HEADER: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone=
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename = "Request")]
 pub struct Request<T> {
+  /// Команда внутри `<Request>`. Сервер выполняет только первую команду.
   #[serde(rename = "$value")]
   pub body: T,
 }
@@ -47,6 +48,7 @@ pub struct SessionInit {
 /// Запрос на деактивацию (завершение) сессии.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Disconnect<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -66,6 +68,7 @@ pub struct ProtocolInfoGet {}
 /// Запрос версии сервера приложений.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemServerVersionGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -73,6 +76,7 @@ pub struct SystemServerVersionGet<'a> {
 /// Запрос информации о ядре системы.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemCoreInfoGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -80,6 +84,7 @@ pub struct SystemCoreInfoGet<'a> {
 /// Запрос информации о системе.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemContextInfoGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -87,6 +92,7 @@ pub struct SystemContextInfoGet<'a> {
 /// Запрос всех системных настроек.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemSettingsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -94,8 +100,10 @@ pub struct SystemSettingsGet<'a> {
 /// Запрос конкретной системной настройки по имени.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemSettingGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Имя настройки (например, `"SHOW_SYSTEM_MENU"`).
   #[serde(rename = "@Name")]
   pub name: &'a str,
 }
@@ -103,6 +111,7 @@ pub struct SystemSettingGet<'a> {
 /// Запрос проверки доступности NOVO.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NovoAllowedCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -110,8 +119,10 @@ pub struct NovoAllowedCheck<'a> {
 /// Запрос проверки включения системной опции.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemOptionEnabledCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Имя опции (например, `"NAV_SKIN_INTERFACE"`).
   #[serde(rename = "@OptionName")]
   pub option_name: &'a str,
 }
@@ -119,14 +130,19 @@ pub struct SystemOptionEnabledCheck<'a> {
 /// Установка информации о сетевом окружении клиента.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NetworkInformationSet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Сетевое имя устройства пользователя.
   #[serde(rename = "@ClientName")]
   pub client_name: &'a str,
+  /// Локальный IP‑адрес.
   #[serde(rename = "@ClientIP")]
   pub client_ip: &'a str,
+  /// Имя пользователя ОС (например, из `whoami`).
   #[serde(rename = "@ClientUser")]
   pub client_user: &'a str,
+  /// Название клиентского приложения, например «ЦФТ-Навигатор 6.0».
   #[serde(rename = "@ModuleName")]
   pub module_name: &'a str,
 }
@@ -134,10 +150,13 @@ pub struct NetworkInformationSet<'a> {
 /// Установка MAC и IP адресов клиента.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemNetAddressSet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// MAC‑адрес устройства (например, "aa:bb:cc:dd:ee:ff").
   #[serde(rename = "@MACAddress")]
   pub mac_address: &'a str,
+  /// Локальный IP‑адрес.
   #[serde(rename = "@IPAddress")]
   pub ip_address: &'a str,
 }
@@ -145,8 +164,10 @@ pub struct SystemNetAddressSet<'a> {
 /// Запрос значения системного параметра
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemInfoGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Имя параметра (например, `"SYS_NAME"`).
   #[serde(rename = "@ParameterName")]
   pub parameter_name: &'a str,
 }
@@ -154,8 +175,10 @@ pub struct SystemInfoGet<'a> {
 /// Запрос значения системного ограничения (лимита).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemLimitGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Имя лимита (например, `"SYS_NAME"`).
   #[serde(rename = "@LimitName")]
   pub limit_name: &'a str,
 }
@@ -163,10 +186,13 @@ pub struct SystemLimitGet<'a> {
 /// Запрос значения атрибута системного контекста.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemContextGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Именное пространство атрибута (например, `"SYS_NAME"`).
   #[serde(rename = "@Namespace")]
   pub namespace: &'a str,
+  /// Имя атрибута (например, `"SYS_VERSION"`).
   #[serde(rename = "@AttributeName")]
   pub attribute_name: &'a str,
 }
@@ -174,6 +200,7 @@ pub struct SystemContextGet<'a> {
 /// Запрос имени текущего приложения
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemApplicationNameGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -181,6 +208,7 @@ pub struct SystemApplicationNameGet<'a> {
 /// Запрос на доступность контекстной информации.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ContextInformationAvailableCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -188,6 +216,7 @@ pub struct ContextInformationAvailableCheck<'a> {
 /// Запрос количества элементов в справочной системе.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemHelpSystemInfoGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -195,6 +224,7 @@ pub struct SystemHelpSystemInfoGet<'a> {
 /// Запрос доступности встроенного в "ЦФТ - Нафигатор" WebView-модуля.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmbeddedInteractionAvailableCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -202,6 +232,7 @@ pub struct EmbeddedInteractionAvailableCheck<'a> {
 /// Запрос на требование WebView-модуля в текущем контексте.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmbeddedInteractionRequiredCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -209,8 +240,10 @@ pub struct EmbeddedInteractionRequiredCheck<'a> {
 /// Запрос URL-адреса ресурса WebView-модуля.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmbeddedInteractionGetResource<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Тип ответа при ошибке.
   #[serde(rename = "@ErrorResponseType", default, skip_serializing_if = "Option::is_none")]
   pub error_response_type: Option<&'a str>,
 }
@@ -218,17 +251,21 @@ pub struct EmbeddedInteractionGetResource<'a> {
 /// Отправка сообщения в WebView-модуль.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmbeddedInteractionPost<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Наименование события запроса.
   #[serde(rename = "@Request", default, skip_serializing_if = "Option::is_none")]
   pub request: Option<&'a str>,
 }
 
-/// Получние сообщение из WebView-модуля.
+/// Получение сообщения из WebView-модуля.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EmbeddedInteractionGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Наименование события запроса.
   #[serde(rename = "@Request", default, skip_serializing_if = "Option::is_none")]
   pub request: Option<&'a str>,
 }
@@ -240,6 +277,7 @@ pub struct EmbeddedInteractionGet<'a> {
 /// Запрос базовой информации о пользователе.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserInfoGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -247,6 +285,7 @@ pub struct UserInfoGet<'a> {
 /// Запрос проверки привилегий пользователя.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemUserPrivilegedGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -254,8 +293,10 @@ pub struct SystemUserPrivilegedGet<'a> {
 /// Запрос свойства профиля пользователя.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserProfilePropertyGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Имя свойства (например, `"SESSIONS_PER_USER"`).
   #[serde(rename = "@PropertyName")]
   pub property_name: &'a str,
 }
@@ -263,8 +304,10 @@ pub struct UserProfilePropertyGet<'a> {
 /// Запрос проверки вхождения пользователя в группу.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserBelongsGroupCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор группы.
   #[serde(rename = "@GroupID")]
   pub group_id: &'a str,
 }
@@ -276,8 +319,10 @@ pub struct UserBelongsGroupCheck<'a> {
 /// Запрос текста из отладочного канала (Pipe).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PipeTextGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Имя канала, например из поля `debug_pipe_name` ответа `Session`.
   #[serde(rename = "@PipeName")]
   pub pipe_name: &'a str,
 }
@@ -285,8 +330,10 @@ pub struct PipeTextGet<'a> {
 /// Запрос отладочного текста.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DebugTextGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Направление отладки.
   #[serde(rename = "@Direction")]
   pub direction: &'a str,
 }
@@ -298,10 +345,13 @@ pub struct DebugTextGet<'a> {
 /// Запрос ТБП и ключа архива для экземпляра.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObjectClassAndArchiveKeyGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор объекта.
   #[serde(rename = "@ObjectID")]
   pub object_id: i64,
+  /// Идентификатор базового класса.
   #[serde(rename = "@BaseClassID")]
   pub base_class_id: &'a str,
 }
@@ -309,10 +359,13 @@ pub struct ObjectClassAndArchiveKeyGet<'a> {
 /// Запрос обратных ссылок на экземпляр.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObjectBackwardReferencesGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор объекта.
   #[serde(rename = "@ObjectID")]
   pub object_id: i64,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -320,8 +373,10 @@ pub struct ObjectBackwardReferencesGet<'a> {
 /// Запрос переходов состояний ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassTransitionsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -329,8 +384,10 @@ pub struct ClassTransitionsGet<'a> {
 /// Запрос состояний ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassStatesGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -338,8 +395,10 @@ pub struct ClassStatesGet<'a> {
 /// Запрос проверки необходимости `CollectionID` для ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassNeedCollectionIDCheck<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -347,8 +406,10 @@ pub struct ClassNeedCollectionIDCheck<'a> {
 /// Запрос дочерних ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassChildrenGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -356,8 +417,10 @@ pub struct ClassChildrenGet<'a> {
 /// Запрос на получения списка ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct ClassesGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Классы, сведения о которых нужно получить.
   #[serde(rename = "$value")]
   pub class_info: &'a [ClassInfo<'a>],
 }
@@ -365,6 +428,7 @@ pub struct ClassesGet<'a> {
 /// Информация о ТБП для запроса списка ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassInfo<'a> {
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -372,8 +436,10 @@ pub struct ClassInfo<'a> {
 /// Запрос на получения информации об ТБП
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -385,8 +451,10 @@ pub struct ClassGet<'a> {
 /// Запрос операций ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassMethodsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -394,8 +462,10 @@ pub struct ClassMethodsGet<'a> {
 /// Запрос на открытие формы операции
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodBegin<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
 }
@@ -403,8 +473,10 @@ pub struct MethodBegin<'a> {
 /// Запрос списка входных параметров операции
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodParametersGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
 }
@@ -412,8 +484,10 @@ pub struct MethodParametersGet<'a> {
 /// Запрос списка публичных переменных операции
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodVariablesGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
 }
@@ -421,8 +495,10 @@ pub struct MethodVariablesGet<'a> {
 /// Запрос списка элементов формы операции
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodControlsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор формы.
   #[serde(rename = "@FormID")]
   pub form_id: i64,
 }
@@ -430,8 +506,10 @@ pub struct MethodControlsGet<'a> {
 /// Запрос на получение клиент-скрипта операции
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodClientScriptGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
 }
@@ -440,28 +518,40 @@ pub struct MethodClientScriptGet<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct MethodValidateDefault<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
+  /// Значение переменной `P_INFO`.
   #[serde(rename = "@Info")]
   pub info: &'a str,
+  /// Флаг подтверждения транзакции.
   #[serde(rename = "@DoCommit")]
   pub do_commit: bool,
+  /// Идентификаторы экземпляров. В XML передаются через запятую.
   #[serde(rename = "@ObjectID", with = "comma_separated_numbers")]
   pub object_id: &'a [i64],
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
+  /// Уровень отладки.
   #[serde(rename = "@DebugLevel")]
   pub debug_level: u8,
+  /// Вызывается ли операция из другой операции.
   #[serde(rename = "@IsCalledFromAnotherMethod")]
   pub is_called_from_another_method: bool,
+  /// Флаг только для чтения.
   #[serde(rename = "@ReadOnly")]
   pub read_only: bool,
+  /// Идентификатор ТБП для блокировки.
   #[serde(rename = "@LockObjectClassID", default, skip_serializing_if = "Option::is_none")]
   pub lock_object_class_id: Option<&'a str>,
+  /// Получать ли отладочный текст.
   #[serde(rename = "@GetDebugText")]
   pub get_debug_text: bool,
+  /// Оптимизированные обновления грида.
   #[serde(rename = "@OptimizedGridUpdates")]
   pub optimized_grid_updates: bool,
 }
@@ -488,22 +578,31 @@ impl Default for MethodValidateDefault<'_> {
 /// Запрос на вызов блока `Validate` операции при событии элемента формы.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MethodValidate<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
+  /// Тип события валидации. В XML передаётся `VALIDATE`.
   #[serde(rename = "@Type")]
   pub r#type: ValidateType,
+  /// Значение переменной `P_INFO`.
   #[serde(rename = "@Info")]
   pub info: &'a str,
+  /// Флаг подтверждения транзакции.
   #[serde(rename = "@DoCommit")]
   pub do_commit: bool,
+  /// Получать ли отладочный текст.
   #[serde(rename = "@GetDebugText")]
   pub get_debug_text: bool,
+  /// Оптимизированные обновления грида.
   #[serde(rename = "@OptimizedGridUpdates")]
   pub optimized_grid_updates: bool,
+  /// Состояния элементов формы.
   #[serde(rename = "ControlsStates", serialize_with = "unwrap_list::serialize")]
   pub controls_states: Vec<ControlState<'a>>,
+  /// Параметры PLP-вызовов.
   #[serde(rename = "PLPCallParameters", serialize_with = "unwrap_list::serialize")]
   pub plpcall_parameters: Vec<PLPCallParameter<'a>>,
 }
@@ -524,9 +623,11 @@ impl Default for MethodValidate<'_> {
   }
 }
 
+/// Тип события в запросе [`MethodValidate`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ValidateType {
+  /// Событие `VALIDATE` в XML.
   Validate,
 }
 
@@ -541,16 +642,22 @@ impl fmt::Display for ValidateType {
 /// Запрос на вызов блока `Execute` операции.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MethodExecute<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
+  /// Флаг подтверждения транзакции.
   #[serde(rename = "@DoCommit")]
   pub do_commit: bool,
+  /// Оптимизированные обновления грида.
   #[serde(rename = "@OptimizedGridUpdates")]
   pub optimized_grid_updates: bool,
+  /// Состояния элементов формы.
   #[serde(rename = "ControlsStates", with = "unwrap_list")]
   pub controls_states: Vec<ControlState<'a>>,
+  /// Параметры PLP-вызовов.
   #[serde(rename = "PLPCallParameters", with = "unwrap_list")]
   pub plpcall_parameters: Vec<PLPCallParameter<'a>>,
 }
@@ -571,8 +678,10 @@ impl Default for MethodExecute<'_> {
 /// Состояние элемента управления на форме.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ControlState<'a> {
+  /// Идентификатор элемента.
   #[serde(rename = "@ID")]
   pub id: i64,
+  /// Значение элемента.
   #[serde(rename = "@Value")]
   pub value: &'a str,
 }
@@ -580,6 +689,7 @@ pub struct ControlState<'a> {
 /// Константа для PLP-вызова.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PLPConstant<'a> {
+  /// Значение константы.
   #[serde(rename = "@Value")]
   pub value: &'a str,
 }
@@ -587,8 +697,10 @@ pub struct PLPConstant<'a> {
 /// Переменная для PLP-вызова.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PLPVariable<'a> {
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
+  /// Имя переменной.
   #[serde(rename = "@Name")]
   pub name: &'a str,
 }
@@ -596,8 +708,10 @@ pub struct PLPVariable<'a> {
 /// Параметр для PLP-вызова.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PLPParameter<'a> {
+  /// Идентификатор метода.
   #[serde(rename = "@MethodID")]
   pub method_id: i64,
+  /// Имя параметра.
   #[serde(rename = "@Name")]
   pub name: &'a str,
 }
@@ -614,8 +728,10 @@ pub enum PLPEntity<'a> {
 /// Параметр PLP-вызова (источник и цель).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PLPCallParameter<'a> {
+  /// Целевые сущности PLP.
   #[serde(rename = "TargetPLPCallItem", with = "unwrap_list")]
   pub target: Vec<PLPEntity<'a>>,
+  /// Исходные сущности PLP.
   #[serde(rename = "SourcePLPCallItem", with = "unwrap_list")]
   pub source: Vec<PLPEntity<'a>>,
 }
@@ -623,8 +739,10 @@ pub struct PLPCallParameter<'a> {
 /// Запрос на завершение выполнения операции (закрытие формы).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MethodEnd<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор формы, полученный из `MethodBegin`.
   #[serde(rename = "@FrameID")]
   pub frame_id: i64,
 }
@@ -633,19 +751,25 @@ pub struct MethodEnd<'a> {
 // Представления и данные
 //======================================================================================================================
 
-/// Запрос данных представления.
+/// Запрос данных представления с возможностью отмены.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ViewDataGetCancelable<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Короткое имя представления.
   #[serde(rename = "@ViewShortName")]
   pub view_short_name: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
+  /// Подсказка для оптимизатора. Значение по умолчанию: `FIRST_ROWS`.
   #[serde(rename = "@Hint")]
   pub hint: &'a str,
+  /// Разрешает миллисекунды в метках времени. По умолчанию включено.
   #[serde(rename = "@AllowTimestampMilliseconds")]
   pub allow_timestamp_milliseconds: bool,
+  /// Максимальное число строк. Значение по умолчанию: 10.
   #[serde(rename = "@RowsLimit", default, skip_serializing_if = "Option::is_none")]
   pub rows_limit: Option<i64>,
   /// Сортировка по колонке (опционально, например, `"C_2 ASC"`).
@@ -657,10 +781,13 @@ pub struct ViewDataGetCancelable<'a> {
   /// Фильтр по классу.
   #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
   pub class_filter: Option<ClassFilter<'a>>,
+  /// Дополнительный фильтр.
   #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
   pub additional_filter_bind: Option<AdditionalFilterBind<'a>>,
+  /// Фильтр по объекту.
   #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
   pub object_filter: Option<ObjectFilter>,
+  /// Пользовательский фильтр.
   #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
   pub user_filter: Option<UserFilter<'a>>,
 }
@@ -684,13 +811,16 @@ impl Default for ViewDataGetCancelable<'_> {
   }
 }
 
-/// Запрос на кол-во данных представления с возможностью отмены.
+/// Запрос количества строк представления с возможностью отмены.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 pub struct ViewDataCountGetCancelable<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Короткое имя представления.
   #[serde(rename = "@ViewShortName")]
   pub view_short_name: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
   /// Фильтр по коллекции.
@@ -699,10 +829,13 @@ pub struct ViewDataCountGetCancelable<'a> {
   /// Фильтр по классу.
   #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
   pub class_filter: Option<ClassFilter<'a>>,
+  /// Дополнительный фильтр.
   #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
   pub additional_filter_bind: Option<AdditionalFilterBind<'a>>,
+  /// Фильтр по объекту.
   #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
   pub object_filter: Option<ObjectFilter>,
+  /// Пользовательский фильтр.
   #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
   pub user_filter: Option<UserFilter<'a>>,
 }
@@ -710,12 +843,15 @@ pub struct ViewDataCountGetCancelable<'a> {
 /// Фильтр по коллекции.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CollectionFilter<'a> {
+  /// Идентификатор коллекции.
   #[serde(rename = "@CollectionID")]
   pub collection_id: &'a str,
 }
 
+/// Фильтр по классу. Rust-модель содержит один элемент `ClassInfo`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct ClassFilter<'a> {
+  /// Класс, по которому выполняется фильтрация.
   #[serde(rename = "$value")]
   pub class_info: &'a ClassInfo<'a>,
 }
@@ -723,6 +859,7 @@ pub struct ClassFilter<'a> {
 /// Дополнительная привязка фильтра для представления.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AdditionalFilterBind<'a> {
+  /// Условие фильтрации (SQL-подобное выражение).
   #[serde(rename = "@Clause")]
   pub clause: &'a str,
 }
@@ -730,6 +867,7 @@ pub struct AdditionalFilterBind<'a> {
 /// Фильтр по идентификатору экземпляра.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObjectFilter {
+  /// Идентификатор объекта.
   #[serde(rename = "@ObjectID")]
   pub object_id: i64,
 }
@@ -737,10 +875,13 @@ pub struct ObjectFilter {
 /// Простой фильтр для представления.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SimpleFilter<'a> {
+  /// Имя колонки.
   #[serde(rename = "@ColumnName")]
   pub column_name: &'a str,
+  /// Оператор сравнения (например, "=", "LIKE").
   #[serde(rename = "@Operator")]
   pub operator: &'a str,
+  /// Значение для сравнения.
   #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
   pub value: Option<&'a str>,
 }
@@ -748,10 +889,13 @@ pub struct SimpleFilter<'a> {
 /// Регистронезависимый фильтр для представления.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CaseInsensitiveFilter<'a> {
+  /// Имя колонки.
   #[serde(rename = "@ColumnName")]
   pub column_name: &'a str,
+  /// Оператор сравнения.
   #[serde(rename = "@Operator")]
   pub operator: &'a str,
+  /// Значение для сравнения.
   #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
   pub value: Option<&'a str>,
 }
@@ -774,8 +918,10 @@ pub enum Filter<'a> {
 /// Пользовательский фильтр для представления.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UserFilter<'a> {
+  /// Дополнительное условие фильтрации.
   #[serde(rename = "@ExtraFilter", default, skip_serializing_if = "Option::is_none")]
   pub extra_filter: Option<&'a str>,
+  /// Условия по колонкам, в том числе группы `AND` и `OR`.
   #[serde(rename = "$value", default)]
   pub filters: Vec<Filter<'a>>,
 }
@@ -783,8 +929,10 @@ pub struct UserFilter<'a> {
 /// Запрос колонок представления.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewColumnsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор представления.
   #[serde(rename = "@ViewID")]
   pub view_id: i64,
 }
@@ -792,8 +940,10 @@ pub struct ViewColumnsGet<'a> {
 /// Запрос представлений ТБП.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassViewsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -805,6 +955,7 @@ pub struct ClassViewsGet<'a> {
 /// Запрос списка справочников.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GuidesGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -812,6 +963,7 @@ pub struct GuidesGet<'a> {
 /// Запрос групп справочников.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GuidesGroupsGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -819,6 +971,7 @@ pub struct GuidesGroupsGet<'a> {
 /// Запрос списка всех ТБП (не справочников) системы.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TypesGet<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
 }
@@ -827,11 +980,13 @@ pub struct TypesGet<'a> {
 // Блокировки
 //======================================================================================================================
 
-// Описание экземпляра для блокировки.
+/// Описание экземпляра для блокировки.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Object<'a> {
+  /// Идентификатор экземпляра.
   #[serde(rename = "@ID")]
   pub id: i64,
+  /// Идентификатор класса.
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
 }
@@ -839,8 +994,10 @@ pub struct Object<'a> {
 /// Запрос на блокировку одного или нескольких экземпляров.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct ObjectsLock<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// Объекты для блокировки (один или несколько).
   #[serde(rename = "$value")]
   pub objects: &'a [Object<'a>],
 }
@@ -848,8 +1005,10 @@ pub struct ObjectsLock<'a> {
 /// Запрос на разблокировку экземпляров.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObjectsUnlock<'a> {
+  /// Идентификатор сессии.
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
+  /// `true` снимает все блокировки, `false` снимает только блокировки текущей сессии.
   #[serde(
     rename = "@ClearAllLocks",
     default,
