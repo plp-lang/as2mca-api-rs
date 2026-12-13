@@ -3631,11 +3631,11 @@ Rust: [`requests::ClassFilter`](../../src/requests.rs).
 
 ```rust
 pub struct ClassFilter<'a> {
-  #[serde(rename = "$value")]
-  pub class_info: &'a ClassInfo<'a>,
+  #[serde(rename = "ClassInfo", default)]
+  pub class_info: Vec<ClassInfo<'a>>,
 }
 ```
 
 | XML         | Тип XML                       | Тип Rust            | Кратность | Назначение / формат                        |
 | ----------- | ----------------------------- | ------------------- | :-------: | ------------------------------------------ |
-| `ClassInfo` | [`ClassInfo`](classes-and-types.md#xml-classinfo) | `&'a ClassInfo<'a>` | `0..*`    | Классы, по которым выполняется фильтрация. |
+| `ClassInfo` | [`ClassInfo`](classes-and-types.md#xml-classinfo) | `Vec<ClassInfo<'a>>` | `0..*`    | Классы, по которым выполняется фильтрация. |

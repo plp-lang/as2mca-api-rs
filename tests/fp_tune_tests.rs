@@ -1,6 +1,6 @@
 use as2mca_api::requests::{
   CaseInsensitiveFilter, CollectionFilter, ControlState, Filter, MethodExecute, MethodValidate, MethodValidateDefault,
-  Object, ObjectFilter, UserFilter, ViewDataCountGetCancelable, ViewDataGetCancelable,
+  Object, ObjectFilter, ObjectsLock, UserFilter, ViewDataCountGetCancelable, ViewDataGetCancelable,
 };
 use rstest::rstest;
 
@@ -279,13 +279,13 @@ async fn test_fp_tune(#[future] ctx: Context) {
   // Блокируем тестовый экземпляр
 
   client
-    .objects_lock(
+    .objects_lock(&ObjectsLock {
       session_id,
-      &[Object {
+      objects: vec![Object {
         id: object_id,
         class_id: CLASS_SHORT_NAME,
       }],
-    )
+    })
     .await
     .unwrap();
 

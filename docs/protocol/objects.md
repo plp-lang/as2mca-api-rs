@@ -1016,15 +1016,15 @@ Rust: [`requests::ObjectsLock`](../../src/requests.rs). Запрос на бло
 pub struct ObjectsLock<'a> {
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
-  #[serde(rename = "$value")]
-  pub objects: &'a [Object<'a>],
+  #[serde(rename = "Object", default)]
+  pub objects: Vec<Object<'a>>,
 }
 ```
 
 | XML          | Тип XML                                                               | Тип Rust           | Кратность | Назначение / формат   |
 | ------------ | --------------------------------------------------------------------- | ------------------ | :-------: | --------------------- |
 | `@SessionID` | `string`                                                              | `&'a str`          | `0..1`    | Идентификатор сессии. |
-| `Object`     | [`Object` (объект для блокировки)](#xml-object-объект-для-блокировки) | `&'a [Object<'a>]` | `0..*`    | Объекты для блокировки (один или несколько). |
+| `Object`     | [`Object` (объект для блокировки)](#xml-object-объект-для-блокировки) | `Vec<Object<'a>>` | `0..*`    | Объекты для блокировки (один или несколько). |
 
 <a name="xml-objectsrelock"></a>
 

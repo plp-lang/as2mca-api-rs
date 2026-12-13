@@ -10,18 +10,17 @@ use tracing::instrument;
 use crate::{
   error::{Error, Result},
   requests::{
-    AuthenticationURLGet, ClassChildrenGet, ClassGet, ClassInfo, ClassMethodsGet, ClassNeedCollectionIDCheck,
-    ClassStatesGet, ClassTransitionsGet, ClassViewsGet, ClassesGet, ContextInformationAvailableCheck, DebugTextGet,
-    Disconnect, EmbeddedInteractionAvailableCheck, EmbeddedInteractionGet, EmbeddedInteractionGetResource,
-    EmbeddedInteractionPost, EmbeddedInteractionRequiredCheck, GuidesGet, GuidesGroupsGet, MethodBegin,
-    MethodClientScriptGet, MethodControlsGet, MethodEnd, MethodExecute, MethodParametersGet, MethodValidate,
-    MethodValidateDefault, MethodVariablesGet, NetworkInformationSet, NovoAllowedCheck, Object,
-    ObjectBackwardReferencesGet, ObjectClassAndArchiveKeyGet, ObjectsLock, ObjectsUnlock, PipeTextGet, ProtocolInfoGet,
-    Request, SessionInit, SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet,
-    SystemHelpSystemInfoGet, SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck,
-    SystemServerVersionGet, SystemSettingGet, SystemSettingsGet, SystemUserPrivilegedGet, TypesGet,
-    UserBelongsGroupCheck, UserInfoGet, UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable,
-    ViewDataGetCancelable, XML_HEADER,
+    AuthenticationURLGet, ClassChildrenGet, ClassGet, ClassMethodsGet, ClassNeedCollectionIDCheck, ClassStatesGet,
+    ClassTransitionsGet, ClassViewsGet, ClassesGet, ContextInformationAvailableCheck, DebugTextGet, Disconnect,
+    EmbeddedInteractionAvailableCheck, EmbeddedInteractionGet, EmbeddedInteractionGetResource, EmbeddedInteractionPost,
+    EmbeddedInteractionRequiredCheck, GuidesGet, GuidesGroupsGet, MethodBegin, MethodClientScriptGet,
+    MethodControlsGet, MethodEnd, MethodExecute, MethodParametersGet, MethodValidate, MethodValidateDefault,
+    MethodVariablesGet, NetworkInformationSet, NovoAllowedCheck, ObjectBackwardReferencesGet,
+    ObjectClassAndArchiveKeyGet, ObjectsLock, ObjectsUnlock, PipeTextGet, ProtocolInfoGet, Request, SessionInit,
+    SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet,
+    SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet,
+    SystemSettingGet, SystemSettingsGet, SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet,
+    UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable, XML_HEADER,
   },
   responses::{
     BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, Method, MethodFrame, MethodParameter,
@@ -1238,7 +1237,7 @@ impl Client {
   /// Получает детальную информацию о нескольких ТБП/типах.
   ///
   /// # Arguments
-  /// * `class_info` – массив коротких имен ТБП.
+  /// * `req` – запрос с идентификатором сессии и списком коротких имён ТБП.
   ///
   /// # Returns
   /// Вектор структур [`Class`] с полной информацией.
@@ -1246,13 +1245,8 @@ impl Client {
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
   #[instrument(skip(self), err, fields(method = "classes_get"))]
-  pub async fn classes_get(&self, session_id: &str, classes: &[&str]) -> Result<Vec<Class>> {
-    let body = self
-      .api(&ClassesGet {
-        session_id,
-        class_info: &classes.iter().map(|&s| ClassInfo { class_id: s }).collect::<Vec<_>>(),
-      })
-      .await?;
+  pub async fn classes_get(&self, req: &ClassesGet<'_>) -> Result<Vec<Class>> {
+    let body = self.api(req).await?;
     match body {
       ResponseBody::Classes(cls) => Ok(cls.body),
       _ => Err(Error::UnexpectedResponse {
@@ -1672,7 +1666,7 @@ impl Client {
   /// Блокирует один или несколько экземпляров.
   ///
   /// # Arguments
-  /// * `objects` – массив структур [`Object`], содержащих `id` и `class_id`.
+  /// * `req` – запрос с идентификатором сессии и списком объектов для блокировки.
   ///
   /// # Returns
   /// `None` – если блокировка успешна; иначе `Some(String)` с сообщением о причине неудачи.
@@ -1683,18 +1677,21 @@ impl Client {
   /// # Examples
   /// ```ignore
   /// # use as2mca_api::client::Client;
-  /// # use as2mca_api::requests::Object;
+  /// # use as2mca_api::requests::{Object, ObjectsLock};
   /// # let client = Client::new("http://localhost:3000/platform2mca").unwrap();
   /// # let session = client.session_init(None).await.unwrap();
-  /// let objects = [Object { id: 123, class_id: "CL_PRIV" }];
-  /// let error_msg = client.objects_lock(&session.session_id, &objects).await.unwrap();
+  /// let req = ObjectsLock {
+  ///   session_id: &session.session_id,
+  ///   objects: vec![Object { id: 123, class_id: "CL_PRIV" }],
+  /// };
+  /// let error_msg = client.objects_lock(&req).await.unwrap();
   /// if let Some(msg) = error_msg {
   ///   eprintln!("Lock failed: {}", msg);
   /// }
   /// ```
   #[instrument(skip(self), err, fields(method = "objects_lock"))]
-  pub async fn objects_lock(&self, session_id: &str, objects: &[Object<'_>]) -> Result<Option<String>> {
-    let body = self.api(&ObjectsLock { session_id, objects }).await?;
+  pub async fn objects_lock(&self, req: &ObjectsLock<'_>) -> Result<Option<String>> {
+    let body = self.api(req).await?;
     match body {
       ResponseBody::LockResult(r) => Ok(r.message),
       _ => Err(Error::UnexpectedResponse {

@@ -1,5 +1,6 @@
 use rstest::rstest;
 
+use as2mca_api::requests::{ClassInfo, ClassesGet};
 use as2mca_api::responses::{BackwardReference, ChildClass, ObjectClassAndArchiveKey, State, Transition};
 
 use crate::common::ctx::{Context, ctx};
@@ -149,7 +150,11 @@ async fn test_classes_get(#[future] ctx: Context, #[case] classes: &[&str]) {
     ..
   } = ctx.await;
 
-  let result = client.classes_get(session_id, classes).await.unwrap();
+  let req = ClassesGet {
+    session_id,
+    class_info: classes.iter().map(|&class_id| ClassInfo { class_id }).collect(),
+  };
+  let result = client.classes_get(&req).await.unwrap();
   assert_eq!(result.len(), classes.len());
 }
 

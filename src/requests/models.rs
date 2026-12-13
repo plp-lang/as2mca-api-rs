@@ -1,0 +1,1231 @@
+//! Общие объявления клиентских и серверных XML-моделей.
+
+macro_rules! request_models {
+  ($mode:ident) => {
+    // Сессия и авторизация
+
+    request_struct! {
+      $mode;
+      /// Запрос на деактивацию (завершение) сессии.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct Disconnect<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    // Информация о системе
+
+    request_struct! {
+      $mode;
+      /// Запрос версии сервера приложений.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemServerVersionGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос информации о ядре системы.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemCoreInfoGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос информации о системе.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemContextInfoGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос всех системных настроек.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemSettingsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос конкретной системной настройки по имени.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemSettingGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Имя настройки (например, `"SHOW_SYSTEM_MENU"`).
+        #[serde(rename = "@Name")]
+        pub name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос проверки доступности NOVO.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct NovoAllowedCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос проверки включения системной опции.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemOptionEnabledCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Имя опции (например, `"NAV_SKIN_INTERFACE"`).
+        #[serde(rename = "@OptionName")]
+        pub option_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Установка информации о сетевом окружении клиента.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct NetworkInformationSet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Сетевое имя устройства пользователя.
+        #[serde(rename = "@ClientName")]
+        pub client_name: text,
+        /// Локальный IP‑адрес.
+        #[serde(rename = "@ClientIP")]
+        pub client_ip: text,
+        /// Имя пользователя ОС (например, из `whoami`).
+        #[serde(rename = "@ClientUser")]
+        pub client_user: text,
+        /// Название клиентского приложения, например «ЦФТ-Навигатор 6.0».
+        #[serde(rename = "@ModuleName")]
+        pub module_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Установка MAC и IP адресов клиента.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemNetAddressSet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// MAC‑адрес устройства (например, "aa:bb:cc:dd:ee:ff").
+        #[serde(rename = "@MACAddress")]
+        pub mac_address: text,
+        /// Локальный IP‑адрес.
+        #[serde(rename = "@IPAddress")]
+        pub ip_address: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос значения системного параметра
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemInfoGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Имя параметра (например, `"SYS_NAME"`).
+        #[serde(rename = "@ParameterName")]
+        pub parameter_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос значения системного ограничения (лимита).
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemLimitGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Имя лимита (например, `"SYS_NAME"`).
+        #[serde(rename = "@LimitName")]
+        pub limit_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос значения атрибута системного контекста.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemContextGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Именное пространство атрибута (например, `"SYS_NAME"`).
+        #[serde(rename = "@Namespace")]
+        pub namespace: text,
+        /// Имя атрибута (например, `"SYS_VERSION"`).
+        #[serde(rename = "@AttributeName")]
+        pub attribute_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос имени текущего приложения
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemApplicationNameGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на доступность контекстной информации.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ContextInformationAvailableCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос количества элементов в справочной системе.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemHelpSystemInfoGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос доступности встроенного в "ЦФТ - Нафигатор" WebView-модуля.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct EmbeddedInteractionAvailableCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на требование WebView-модуля в текущем контексте.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct EmbeddedInteractionRequiredCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос URL-адреса ресурса WebView-модуля.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct EmbeddedInteractionGetResource<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Тип ответа при ошибке.
+        #[serde(rename = "@ErrorResponseType", default, skip_serializing_if = "Option::is_none")]
+        pub error_response_type: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Отправка сообщения в WebView-модуль.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct EmbeddedInteractionPost<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Наименование события запроса.
+        #[serde(rename = "@Request", default, skip_serializing_if = "Option::is_none")]
+        pub request: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Получение сообщения из WebView-модуля.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct EmbeddedInteractionGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Наименование события запроса.
+        #[serde(rename = "@Request", default, skip_serializing_if = "Option::is_none")]
+        pub request: optional_text,
+      }
+    }
+
+    // Информация о пользователе
+
+    request_struct! {
+      $mode;
+      /// Запрос базовой информации о пользователе.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct UserInfoGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос проверки привилегий пользователя.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SystemUserPrivilegedGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос свойства профиля пользователя.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct UserProfilePropertyGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Имя свойства (например, `"SESSIONS_PER_USER"`).
+        #[serde(rename = "@PropertyName")]
+        pub property_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос проверки вхождения пользователя в группу.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct UserBelongsGroupCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор группы.
+        #[serde(rename = "@GroupID")]
+        pub group_id: text,
+      }
+    }
+
+    // Отладка
+
+    request_struct! {
+      $mode;
+      /// Запрос текста из отладочного канала (Pipe).
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct PipeTextGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Имя канала, например из поля `debug_pipe_name` ответа `Session`.
+        #[serde(rename = "@PipeName")]
+        pub pipe_name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос отладочного текста.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct DebugTextGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Направление отладки.
+        #[serde(rename = "@Direction")]
+        pub direction: text,
+      }
+    }
+
+    // ТБП и их экземпляры
+
+    request_struct! {
+      $mode;
+      /// Запрос ТБП и ключа архива для экземпляра.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ObjectClassAndArchiveKeyGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор объекта.
+        #[serde(rename = "@ObjectID")]
+        pub object_id: copy(i64),
+        /// Идентификатор базового класса.
+        #[serde(rename = "@BaseClassID")]
+        pub base_class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос обратных ссылок на экземпляр.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ObjectBackwardReferencesGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор объекта.
+        #[serde(rename = "@ObjectID")]
+        pub object_id: copy(i64),
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос переходов состояний ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassTransitionsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос состояний ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassStatesGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос проверки необходимости `CollectionID` для ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassNeedCollectionIDCheck<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос дочерних ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassChildrenGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на получения списка ТБП.
+      borrowed []
+      pub struct ClassesGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Классы, сведения о которых нужно получить.
+        #[serde(rename = "ClassInfo", default)]
+        pub class_info: list(ClassInfo),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Информация о ТБП для запроса списка ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassInfo<'a> {
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на получения информации об ТБП
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    // Операции
+
+    request_struct! {
+      $mode;
+      /// Запрос операций ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassMethodsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на открытие формы операции
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct MethodBegin<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос списка входных параметров операции
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct MethodParametersGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос списка публичных переменных операции
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct MethodVariablesGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос списка элементов формы операции
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct MethodControlsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор формы.
+        #[serde(rename = "@FormID")]
+        pub form_id: copy(i64),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на получение клиент-скрипта операции
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct MethodClientScriptGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос вызова блока `Validate` операции (по умолчанию, при открытии формы).
+      #[allow(clippy::struct_excessive_bools)]
+      borrowed [#[derive(Copy)]]
+      pub struct MethodValidateDefault<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+        /// Значение переменной `P_INFO`.
+        #[serde(rename = "@Info")]
+        pub info: text,
+        /// Флаг подтверждения транзакции.
+        #[serde(rename = "@DoCommit")]
+        pub do_commit: copy(bool),
+        /// Идентификаторы экземпляров. В XML передаются через запятую.
+        #[serde(rename = "@ObjectID", with = "comma_separated_numbers")]
+        pub object_id: slice(i64),
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+        /// Уровень отладки.
+        #[serde(rename = "@DebugLevel")]
+        pub debug_level: copy(u8),
+        /// Вызывается ли операция из другой операции.
+        #[serde(rename = "@IsCalledFromAnotherMethod")]
+        pub is_called_from_another_method: copy(bool),
+        /// Флаг только для чтения.
+        #[serde(rename = "@ReadOnly")]
+        pub read_only: copy(bool),
+        /// Идентификатор ТБП для блокировки.
+        #[serde(rename = "@LockObjectClassID", default, skip_serializing_if = "Option::is_none")]
+        pub lock_object_class_id: optional_text,
+        /// Получать ли отладочный текст.
+        #[serde(rename = "@GetDebugText")]
+        pub get_debug_text: copy(bool),
+        /// Оптимизированные обновления грида.
+        #[serde(rename = "@OptimizedGridUpdates")]
+        pub optimized_grid_updates: copy(bool),
+      }
+    }
+
+    request_default!(
+      $mode,
+      MethodValidateDefault,
+      Self {
+        session_id: Default::default(),
+        method_id: Default::default(),
+        class_id: Default::default(),
+        info: Default::default(),
+        do_commit: true,
+        object_id: Default::default(),
+        debug_level: 0,
+        is_called_from_another_method: false,
+        lock_object_class_id: None,
+        read_only: false,
+        get_debug_text: false,
+        optimized_grid_updates: false,
+      }
+    );
+
+    request_struct! {
+      $mode;
+      /// Запрос на вызов блока `Validate` операции при событии элемента формы.
+      borrowed []
+      pub struct MethodValidate<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+        /// Тип события валидации. В XML передаётся `VALIDATE`.
+        #[serde(rename = "@Type")]
+        pub r#type: copy(ValidateType),
+        /// Значение переменной `P_INFO`.
+        #[serde(rename = "@Info")]
+        pub info: text,
+        /// Флаг подтверждения транзакции.
+        #[serde(rename = "@DoCommit")]
+        pub do_commit: copy(bool),
+        /// Получать ли отладочный текст.
+        #[serde(rename = "@GetDebugText")]
+        pub get_debug_text: copy(bool),
+        /// Оптимизированные обновления грида.
+        #[serde(rename = "@OptimizedGridUpdates")]
+        pub optimized_grid_updates: copy(bool),
+        /// Состояния элементов формы.
+        #[serde(
+          rename = "ControlsStates",
+          default,
+          serialize_with = "unwrap_list::serialize",
+          deserialize_with = "deserialize_control_states"
+        )]
+        pub controls_states: list(ControlState),
+        /// Параметры PLP-вызовов.
+        #[serde(
+          rename = "PLPCallParameters",
+          default,
+          serialize_with = "unwrap_list::serialize",
+          deserialize_with = "deserialize_plp_parameters"
+        )]
+        pub plpcall_parameters: list(PLPCallParameter),
+      }
+    }
+
+    request_default!(
+      $mode,
+      MethodValidate,
+      Self {
+        session_id: Default::default(),
+        method_id: Default::default(),
+        info: Default::default(),
+        r#type: ValidateType::Validate,
+        controls_states: Vec::new(),
+        plpcall_parameters: Vec::new(),
+        do_commit: true,
+        get_debug_text: false,
+        optimized_grid_updates: false,
+      }
+    );
+
+    request_struct! {
+      $mode;
+      /// Запрос на вызов блока `Execute` операции.
+      borrowed []
+      pub struct MethodExecute<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+        /// Флаг подтверждения транзакции.
+        #[serde(rename = "@DoCommit")]
+        pub do_commit: copy(bool),
+        /// Оптимизированные обновления грида.
+        #[serde(rename = "@OptimizedGridUpdates")]
+        pub optimized_grid_updates: copy(bool),
+        /// Состояния элементов формы.
+        #[serde(
+          rename = "ControlsStates",
+          default,
+          serialize_with = "unwrap_list::serialize",
+          deserialize_with = "deserialize_control_states"
+        )]
+        pub controls_states: list(ControlState),
+        /// Параметры PLP-вызовов.
+        #[serde(
+          rename = "PLPCallParameters",
+          default,
+          serialize_with = "unwrap_list::serialize",
+          deserialize_with = "deserialize_plp_parameters"
+        )]
+        pub plpcall_parameters: list(PLPCallParameter),
+      }
+    }
+
+    request_default!(
+      $mode,
+      MethodExecute,
+      Self {
+        session_id: Default::default(),
+        method_id: Default::default(),
+        do_commit: true,
+        optimized_grid_updates: false,
+        controls_states: Vec::new(),
+        plpcall_parameters: Vec::new(),
+      }
+    );
+
+    request_struct! {
+      $mode;
+      /// Состояние элемента управления на форме.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ControlState<'a> {
+        /// Идентификатор элемента.
+        #[serde(rename = "@ID")]
+        pub id: copy(i64),
+        /// Значение элемента.
+        #[serde(rename = "@Value")]
+        pub value: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Константа для PLP-вызова.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct PLPConstant<'a> {
+        /// Значение константы.
+        #[serde(rename = "@Value")]
+        pub value: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Переменная для PLP-вызова.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct PLPVariable<'a> {
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+        /// Имя переменной.
+        #[serde(rename = "@Name")]
+        pub name: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Параметр для PLP-вызова.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct PLPParameter<'a> {
+        /// Идентификатор метода.
+        #[serde(rename = "@MethodID")]
+        pub method_id: copy(i64),
+        /// Имя параметра.
+        #[serde(rename = "@Name")]
+        pub name: text,
+      }
+    }
+
+    request_enum! {
+      $mode;
+      /// Объединённый тип сущности для PLP вызова.
+      borrowed [#[derive(Copy)]]
+      pub enum PLPEntity<'a> {
+        borrowed [#[serde(untagged)]]
+        owned []
+        PLPConstant(nested(PLPConstant)),
+        borrowed [#[serde(untagged)]]
+        owned []
+        PLPVariable(nested(PLPVariable)),
+        borrowed [#[serde(untagged)]]
+        owned []
+        PLPParameter(nested(PLPParameter)),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Параметр PLP-вызова (источник и цель).
+      borrowed []
+      pub struct PLPCallParameter<'a> {
+        /// Целевые сущности PLP.
+        #[serde(rename = "TargetPLPCallItem", default, with = "unwrap_list")]
+        pub target: list(PLPEntity),
+        /// Исходные сущности PLP.
+        #[serde(rename = "SourcePLPCallItem", default, with = "unwrap_list")]
+        pub source: list(PLPEntity),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на завершение выполнения операции (закрытие формы).
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct MethodEnd<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор формы, полученный из `MethodBegin`.
+        #[serde(rename = "@FrameID")]
+        pub frame_id: copy(i64),
+      }
+    }
+
+    // Представления и данные
+
+    request_struct! {
+      $mode;
+      /// Запрос данных представления с возможностью отмены.
+      borrowed []
+      pub struct ViewDataGetCancelable<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Короткое имя представления.
+        #[serde(rename = "@ViewShortName")]
+        pub view_short_name: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+        /// Подсказка для оптимизатора. Значение по умолчанию: `FIRST_ROWS`.
+        #[serde(rename = "@Hint")]
+        pub hint: text,
+        /// Разрешает миллисекунды в метках времени. По умолчанию включено.
+        #[serde(rename = "@AllowTimestampMilliseconds")]
+        pub allow_timestamp_milliseconds: copy(bool),
+        /// Максимальное число строк. Значение по умолчанию: 10.
+        #[serde(rename = "@RowsLimit", default, skip_serializing_if = "Option::is_none")]
+        pub rows_limit: copy(Option<i64>),
+        /// Сортировка по колонке (опционально, например, `"C_2 ASC"`).
+        #[serde(rename = "@OrderBy", default, skip_serializing_if = "Option::is_none")]
+        pub order_by: optional_text,
+        /// Фильтр по коллекции.
+        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+        pub collection_filter: optional_nested(CollectionFilter),
+        /// Фильтр по классу.
+        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+        pub class_filter: optional_nested(ClassFilter),
+        /// Дополнительный фильтр.
+        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
+        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+        /// Фильтр по объекту.
+        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
+        pub object_filter: copy(Option<ObjectFilter>),
+        /// Пользовательский фильтр.
+        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
+        pub user_filter: optional_nested(UserFilter),
+      }
+    }
+
+    request_default!(
+      $mode,
+      ViewDataGetCancelable,
+      Self {
+        session_id: Default::default(),
+        view_short_name: Default::default(),
+        class_id: Default::default(),
+        hint: request_default_text!($mode, "FIRST_ROWS"),
+        allow_timestamp_milliseconds: true,
+        rows_limit: Some(10),
+        order_by: None,
+        collection_filter: None,
+        class_filter: None,
+        additional_filter_bind: None,
+        object_filter: None,
+        user_filter: None,
+      }
+    );
+
+    request_struct! {
+      $mode;
+      /// Запрос количества строк представления с возможностью отмены.
+      #[derive(Default)]
+      borrowed []
+      pub struct ViewDataCountGetCancelable<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Короткое имя представления.
+        #[serde(rename = "@ViewShortName")]
+        pub view_short_name: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+        /// Фильтр по коллекции.
+        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+        pub collection_filter: optional_nested(CollectionFilter),
+        /// Фильтр по классу.
+        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+        pub class_filter: optional_nested(ClassFilter),
+        /// Дополнительный фильтр.
+        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
+        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+        /// Фильтр по объекту.
+        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
+        pub object_filter: copy(Option<ObjectFilter>),
+        /// Пользовательский фильтр.
+        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
+        pub user_filter: optional_nested(UserFilter),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Фильтр по коллекции.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct CollectionFilter<'a> {
+        /// Идентификатор коллекции.
+        #[serde(rename = "@CollectionID")]
+        pub collection_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Фильтр по классам.
+      borrowed []
+      pub struct ClassFilter<'a> {
+        /// Классы, по которым выполняется фильтрация.
+        #[serde(rename = "ClassInfo", default)]
+        pub class_info: list(ClassInfo),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Дополнительная привязка фильтра для представления.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct AdditionalFilterBind<'a> {
+        /// Условие фильтрации (SQL-подобное выражение).
+        #[serde(rename = "@Clause")]
+        pub clause: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Простой фильтр для представления.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct SimpleFilter<'a> {
+        /// Имя колонки.
+        #[serde(rename = "@ColumnName")]
+        pub column_name: text,
+        /// Оператор сравнения (например, "=", "LIKE").
+        #[serde(rename = "@Operator")]
+        pub operator: text,
+        /// Значение для сравнения.
+        #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+        pub value: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Регистронезависимый фильтр для представления.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct CaseInsensitiveFilter<'a> {
+        /// Имя колонки.
+        #[serde(rename = "@ColumnName")]
+        pub column_name: text,
+        /// Оператор сравнения.
+        #[serde(rename = "@Operator")]
+        pub operator: text,
+        /// Значение для сравнения.
+        #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+        pub value: optional_text,
+      }
+    }
+
+    request_enum! {
+      $mode;
+      /// Объединённый тип фильтра для представления.
+      borrowed []
+      pub enum Filter<'a> {
+        /// Логический фильтр "AND".
+        #[serde(rename = "AND", with = "unwrap_list")]
+        borrowed []
+        owned []
+        And(list(Filter)),
+        /// Логический фильтр "OR".
+        #[serde(rename = "OR", with = "unwrap_list")]
+        borrowed []
+        owned []
+        Or(list(Filter)),
+        borrowed [#[serde(untagged)]]
+        owned [#[serde(rename = "SimpleFilter")]]
+        Simple(nested(SimpleFilter)),
+        borrowed [#[serde(untagged)]]
+        owned [#[serde(rename = "CaseInsensitiveFilter")]]
+        CaseInsensitive(nested(CaseInsensitiveFilter)),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Пользовательский фильтр для представления.
+      borrowed []
+      pub struct UserFilter<'a> {
+        /// Дополнительное условие фильтрации.
+        #[serde(rename = "@ExtraFilter", default, skip_serializing_if = "Option::is_none")]
+        pub extra_filter: optional_text,
+        /// Условия по колонкам, в том числе группы `AND` и `OR`.
+        #[serde(rename = "$value", default)]
+        pub filters: list(Filter),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос колонок представления.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ViewColumnsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор представления.
+        #[serde(rename = "@ViewID")]
+        pub view_id: copy(i64),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос представлений ТБП.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ClassViewsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    // Навигация, справочники и меню
+
+    request_struct! {
+      $mode;
+      /// Запрос списка справочников.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct GuidesGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос групп справочников.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct GuidesGroupsGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос списка всех ТБП (не справочников) системы.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct TypesGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+      }
+    }
+
+    // Блокировки
+
+    request_struct! {
+      $mode;
+      /// Описание экземпляра для блокировки.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct Object<'a> {
+        /// Идентификатор экземпляра.
+        #[serde(rename = "@ID")]
+        pub id: copy(i64),
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на блокировку одного или нескольких экземпляров.
+      borrowed []
+      pub struct ObjectsLock<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Объекты для блокировки (один или несколько).
+        #[serde(rename = "Object", default)]
+        pub objects: list(Object),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос на разблокировку экземпляров.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ObjectsUnlock<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// `true` снимает все блокировки, `false` снимает только блокировки текущей сессии.
+        #[serde(
+          rename = "@ClearAllLocks",
+          default,
+          skip_serializing_if = "Option::is_none",
+          with = "string_as_option_bool"
+        )]
+        pub clear_all_locks: copy(Option<bool>),
+      }
+    }
+
+    request_body! { $mode;
+      shared [AuthenticationURLGet, ProtocolInfoGet, SessionInit];
+      paired [
+        Disconnect,
+        SystemServerVersionGet,
+        SystemCoreInfoGet,
+        SystemContextInfoGet,
+        SystemSettingsGet,
+        SystemSettingGet,
+        NovoAllowedCheck,
+        SystemOptionEnabledCheck,
+        NetworkInformationSet,
+        SystemNetAddressSet,
+        SystemInfoGet,
+        SystemLimitGet,
+        SystemContextGet,
+        SystemApplicationNameGet,
+        ContextInformationAvailableCheck,
+        SystemHelpSystemInfoGet,
+        EmbeddedInteractionAvailableCheck,
+        EmbeddedInteractionRequiredCheck,
+        EmbeddedInteractionGetResource,
+        EmbeddedInteractionPost,
+        EmbeddedInteractionGet,
+        UserInfoGet,
+        SystemUserPrivilegedGet,
+        UserProfilePropertyGet,
+        UserBelongsGroupCheck,
+        PipeTextGet,
+        DebugTextGet,
+        ObjectClassAndArchiveKeyGet,
+        ObjectBackwardReferencesGet,
+        ClassTransitionsGet,
+        ClassStatesGet,
+        ClassNeedCollectionIDCheck,
+        ClassChildrenGet,
+        ClassesGet,
+        ClassGet,
+        ClassMethodsGet,
+        MethodBegin,
+        MethodParametersGet,
+        MethodVariablesGet,
+        MethodControlsGet,
+        MethodClientScriptGet,
+        MethodValidateDefault,
+        MethodValidate,
+        MethodExecute,
+        MethodEnd,
+        ViewDataGetCancelable,
+        ViewDataCountGetCancelable,
+        ViewColumnsGet,
+        ClassViewsGet,
+        GuidesGet,
+        GuidesGroupsGet,
+        TypesGet,
+        ObjectsLock,
+        ObjectsUnlock,
+      ]
+    }
+  };
+}

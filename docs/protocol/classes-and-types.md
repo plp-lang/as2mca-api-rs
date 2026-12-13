@@ -858,15 +858,15 @@ Rust: [`requests::ClassesGet`](../../src/requests.rs). Запрос на пол�
 pub struct ClassesGet<'a> {
   #[serde(rename = "@SessionID")]
   pub session_id: &'a str,
-  #[serde(rename = "$value")]
-  pub class_info: &'a [ClassInfo<'a>],
+  #[serde(rename = "ClassInfo", default)]
+  pub class_info: Vec<ClassInfo<'a>>,
 }
 ```
 
 | XML          | Тип XML                       | Тип Rust              | Кратность | Назначение / формат           |
 | ------------ | ----------------------------- | --------------------- | :-------: | ----------------------------- |
 | `@SessionID` | `string`                      | `&'a str`             | `0..1`    | Идентификатор сессии.         |
-| `ClassInfo`  | [`ClassInfo`](#xml-classinfo) | `&'a [ClassInfo<'a>]` | `0..*`    | Список коротких имён классов. |
+| `ClassInfo`  | [`ClassInfo`](#xml-classinfo) | `Vec<ClassInfo<'a>>` | `0..*`    | Список коротких имён классов. |
 
 <a name="xml-classesbelonghierarchycheck"></a>
 
