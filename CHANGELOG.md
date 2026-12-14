@@ -2,6 +2,27 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/)
 
+## [0.4.0] - 2026-12-14
+
+### Добавлено
+
+- Метод `Client::view_data_count_get_cancelable` и запрос `ViewDataCountGetCancelable` для получения количества строк представления с учётом фильтров [@Falldot].
+- Опциональное поле `order_by` в `ViewDataGetCancelable` для сортировки строк представления [@Falldot].
+- Опциональные поля `collection_filter` и `class_filter` для фильтрации по коллекции и классам в `ViewDataGetCancelable` и `ViewDataCountGetCancelable` [@Falldot].
+- Модуль `requests::owned` с владеющими типами для десериализации входящих XML-запросов. `owned::Request` определяет команду по первому элементу внутри `<Request>`. Для перехода между клиентскими и владеющими типами доступны `into_owned()` и `as_borrowed()` [@Falldot].
+- [Справочник по XML-протоколу 2MCA и поддержке команд в Rust](docs/protocol.md) [@Falldot].
+
+### Изменено
+
+- **Несовместимое изменение:** `Client::classes_get` и `Client::objects_lock` теперь принимают `&ClassesGet<'_>` и `&ObjectsLock<'_>` соответственно вместо отдельных аргументов с идентификатором сессии и срезом. Поля `ClassesGet::class_info` и `ObjectsLock::objects` теперь хранят `Vec` вместо срезов [@Falldot].
+- Уточнены описания параметров, возвращаемых значений и ошибок в документации API [@Falldot].
+- Расширен список версий модулей, с которыми тестировалась библиотека [@Falldot].
+- Обновлены зависимости: `quick-xml`, `reqwest` и `thiserror` [@Falldot].
+
+### Исправлено
+
+- Булевы значения в полях XML-ответов, использующих `string_as_bool`, теперь сериализуются как `true` и `false` вместо `1` и `0` [@Falldot].
+
 ## [0.3.0] - 2026-08-10
 
 ### Добавлено
