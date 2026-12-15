@@ -1,10 +1,13 @@
 use as2mca_api::requests::{self, owned};
 use quick_xml::{de, se};
 
+#[path = "common/xml.rs"]
+mod xml;
+
 #[test]
 fn reads_owned_request_from_reader_and_borrows_decoded_string() {
-  let xml = br#"<Request><SystemServerVersionGet SessionID="A &amp; B"/></Request>"#;
-  let request: owned::Request = de::from_reader(xml.as_slice()).unwrap();
+  let xml = r#"<Request><SystemServerVersionGet SessionID="A &amp; B"/></Request>"#;
+  let request: owned::Request = de::from_reader(xml.as_bytes()).unwrap();
   let owned::RequestBody::SystemServerVersionGet(command) = &request.body else {
     panic!("expected SystemServerVersionGet");
   };
@@ -12,8 +15,8 @@ fn reads_owned_request_from_reader_and_borrows_decoded_string() {
   let borrowed: requests::SystemServerVersionGet<'_> = command.as_borrowed();
   assert_eq!(borrowed.session_id, "A & B");
   assert_eq!(borrowed.session_id.as_ptr(), command.session_id.as_ptr());
-  assert_eq!(se::to_string(&request).unwrap().as_bytes(), xml);
-  assert_eq!(se::to_string(&request.as_borrowed()).unwrap().as_bytes(), xml);
+  xml::assert_xml_eq(&se::to_string(&request).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&request.as_borrowed()).unwrap(), xml);
 }
 
 #[test]
@@ -34,18 +37,18 @@ fn borrows_class_and_object_lists_for_client_serialization() {
     borrowed.class_info[1].class_id.as_ptr(),
     classes.class_info[1].class_id.as_ptr()
   );
-  assert_eq!(se::to_string(&borrowed).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), xml);
 
   let xml = r#"<ObjectsLock SessionID="s"><Object ID="7" ClassID="ONE"/></ObjectsLock>"#;
   let objects: owned::ObjectsLock = de::from_str(xml).unwrap();
   let borrowed: requests::ObjectsLock<'_> = objects.as_borrowed();
-  assert_eq!(se::to_string(&borrowed).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), xml);
 
   let empty: owned::ClassesGet = de::from_str(r#"<ClassesGet SessionID="s"/>"#).unwrap();
   assert_eq!(empty.class_info, []);
-  assert_eq!(
-    se::to_string(&empty.as_borrowed()).unwrap(),
-    r#"<ClassesGet SessionID="s"/>"#
+  xml::assert_xml_eq(
+    &se::to_string(&empty.as_borrowed()).unwrap(),
+    r#"<ClassesGet SessionID="s"/>"#,
   );
 }
 
@@ -62,8 +65,8 @@ fn preserves_plp_variants_with_identical_attributes() {
   let param = &request.plpcall_parameters[0];
   assert!(matches!(param.target.as_slice(), [owned::PLPEntity::PLPVariable(_)]));
   assert!(matches!(param.source.as_slice(), [owned::PLPEntity::PLPParameter(_)]));
-  assert_eq!(se::to_string(&request).unwrap(), xml);
-  assert_eq!(se::to_string(&request.as_borrowed()).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&request).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&request.as_borrowed()).unwrap(), xml);
 }
 
 #[test]
@@ -78,7 +81,7 @@ fn reads_nested_filters_and_preserves_their_xml_names() {
   let request: owned::ViewDataCountGetCancelable = de::from_str(xml).unwrap();
   let borrowed: requests::ViewDataCountGetCancelable<'_> = request.as_borrowed();
   assert!(borrowed.class_filter.is_some());
-  assert_eq!(se::to_string(&borrowed).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), xml);
 }
 
 #[test]
@@ -87,8 +90,7 @@ fn reads_empty_and_multi_class_filters() {
     let xml = format!("<ClassFilter>{children}</ClassFilter>");
     let filter: owned::ClassFilter = de::from_str(&xml).unwrap();
     let borrowed = filter.as_borrowed();
-    let expected_xml = if children.is_empty() { "<ClassFilter/>" } else { &xml };
-    assert_eq!(se::to_string(&borrowed).unwrap(), expected_xml);
+    xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), &xml);
   }
 }
 
@@ -119,7 +121,7 @@ fn reads_comma_separated_ids_and_borrows_the_same_buffer() {
   let borrowed = request.as_borrowed();
   assert_eq!(borrowed.object_id, &[13, 42]);
   assert_eq!(borrowed.object_id.as_ptr(), request.object_id.as_ptr());
-  assert_eq!(se::to_string(&borrowed).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), xml);
 }
 
 #[test]
@@ -170,8 +172,8 @@ fn client_envelope_can_own_borrowed_data_after_source_is_dropped() {
     .into_owned()
   };
 
-  assert_eq!(
-    se::to_string(&request).unwrap(),
+  xml::assert_xml_eq(
+    &se::to_string(&request).unwrap(),
     r#"<Request><EmbeddedInteractionPost SessionID="A &amp; B" Request="refresh"/></Request>"#,
   );
 }

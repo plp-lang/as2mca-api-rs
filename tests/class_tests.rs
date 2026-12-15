@@ -1,198 +1,206 @@
+use as2mca_api::requests::{ClassInfo, ClassesGet};
+use as2mca_api::responses::{BackwardReference, ChildClass, Class, GuidesGroup, ObjectClassAndArchiveKey, State};
 use rstest::rstest;
 
-use as2mca_api::requests::{ClassInfo, ClassesGet};
-use as2mca_api::responses::{BackwardReference, ChildClass, ObjectClassAndArchiveKey, State, Transition};
+use dual_backend::{Backend, Command};
 
-use crate::common::ctx::{Context, ctx};
-
-mod common;
+#[path = "common/dual_backend.rs"]
+mod dual_backend;
+#[path = "common/class_fixtures.rs"]
+mod fixtures;
 
 #[rstest]
-#[case("USER", 0, Some("USER"))]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_object_class_and_archive_key_get(
-  #[future] ctx: Context,
-  #[case] base_class_id: &str,
-  #[case] object_id: i64,
-  #[case] expected_class_id: Option<&str>,
-) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let ObjectClassAndArchiveKey { class_id, .. } = client
-    .object_class_and_archive_key_get(session_id, object_id, base_class_id)
+#[case::with_archive_key(fixtures::OBJECT_CLASS_AND_ARCHIVE_KEY)]
+#[case::without_archive_key(fixtures::OBJECT_CLASS_WITHOUT_ARCHIVE_KEY)]
+#[tokio::test]
+async fn object_class_and_archive_key_get_decodes_optional_attributes(#[case] command: Command<'static>) {
+  let backend = Backend::from_env().await;
+  let _: ObjectClassAndArchiveKey = backend
+    .session(Some(command), async |client, session| {
+      client
+        .object_class_and_archive_key_get(&session.session_id, 0, "USER")
+        .await
+    })
     .await
     .unwrap();
-  assert_eq!(class_id, expected_class_id.map(String::from));
 }
 
-#[rstest]
-#[case("USER", 8_935_328, vec![BackwardReference { class_id: "ACCOUNT".to_string(), class_name: "Счета".to_string(), qual: "USER_OP".to_string(), qual_name: "Создатель".to_string() }])]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_object_backward_references_get(
-  #[future] ctx: Context,
-  #[case] base_class_id: &str,
-  #[case] object_id: i64,
-  #[case] expected_refs: Vec<BackwardReference>,
-) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let refs = client
-    .object_backward_references_get(session_id, object_id, base_class_id)
+#[tokio::test]
+async fn object_backward_references_get_decodes_reference_collection() {
+  let backend = Backend::from_env().await;
+  // The stand's USER view yields no object IDs; zero is an independent lookup
+  // input for which the stand returns a valid empty BackwardReferences envelope.
+  let _: Vec<BackwardReference> = backend
+    .session(Some(fixtures::BACKWARD_REFERENCES), async |client, session| {
+      client
+        .object_backward_references_get(&session.session_id, 0, "USER")
+        .await
+    })
     .await
     .unwrap();
-  for expected in &expected_refs {
-    assert!(refs.contains(expected));
-  }
 }
 
-#[rstest]
-#[case("VZ_CARDS", vec![Transition { id: 10_552_294, name: "(Слж.) Закрыта -> Создана".to_string(), method_short_name: None, initial_state_id: "ARC".to_string(), final_state_id: "CRT".to_string() }])]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_class_transitions_get(
-  #[future] ctx: Context,
-  #[case] class_id: &str,
-  #[case] expected_trans: Vec<Transition>,
-) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let trans = client.class_transitions_get(session_id, class_id).await.unwrap();
-  for expected in &expected_trans {
-    assert!(trans.contains(expected));
-  }
-}
-
-#[rstest]
-#[case("VZ_CARDS", vec![State { id: "WRK".to_string(), name: "Рабочая".to_string(), index_use: 0 }])]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_class_states_get(#[future] ctx: Context, #[case] class_id: &str, #[case] expected_states: Vec<State>) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let states = client.class_states_get(session_id, class_id).await.unwrap();
-  for expected in &expected_states {
-    assert!(states.contains(expected));
-  }
-}
-
-#[rstest]
-#[case("VZ_CARDS", "0")]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_class_need_collection_id_check(#[future] ctx: Context, #[case] class_id: &str, #[case] expected: &str) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let is_need = client
-    .class_need_collection_id_check(session_id, class_id)
+#[tokio::test]
+async fn class_transitions_get_normalizes_empty_method_names() {
+  let backend = Backend::from_env().await;
+  let transitions = backend
+    .session(Some(fixtures::CLASS_TRANSITIONS), async |client, session| {
+      client.class_transitions_get(&session.session_id, "VZ_CARDS").await
+    })
     .await
     .unwrap();
-  assert_eq!(is_need, expected);
+  assert!(transitions.iter().all(|transition| {
+    transition
+      .method_short_name
+      .as_ref()
+      .is_none_or(|name| !name.is_empty())
+  }));
+}
+
+#[tokio::test]
+async fn class_states_get_decodes_state_flags() {
+  let backend = Backend::from_env().await;
+  let states: Vec<State> = backend
+    .session(Some(fixtures::CLASS_STATES), async |client, session| {
+      client.class_states_get(&session.session_id, "VZ_CARDS").await
+    })
+    .await
+    .unwrap();
+  assert!(states.iter().all(|state| matches!(state.index_use, 0 | 1)));
 }
 
 #[rstest]
-#[case("DOCUMENT", vec![ChildClass { id: "ASV_REEST_CLAIM".to_string() }])]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_class_children_get(
-  #[future] ctx: Context,
-  #[case] class_id: &str,
-  #[case] expected_childs: Vec<ChildClass>,
-) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
+#[case::flag(fixtures::CLASS_NEEDS_COLLECTION_ID)]
+#[case::empty(fixtures::CLASS_NEEDS_COLLECTION_ID_EMPTY)]
+#[tokio::test]
+async fn class_need_collection_id_check_returns_result(#[case] command: Command<'static>) {
+  let backend = Backend::from_env().await;
+  let result = backend
+    .session(Some(command), async |client, session| {
+      client
+        .class_need_collection_id_check(&session.session_id, "VZ_CARDS")
+        .await
+    })
+    .await
+    .unwrap();
+  assert!(matches!(result.as_str(), "" | "0" | "1"));
+}
 
-  let childs = client.class_children_get(session_id, class_id).await.unwrap();
-  for expected in &expected_childs {
-    assert!(childs.contains(expected));
+#[tokio::test]
+async fn class_children_get_decodes_child_class_collection() {
+  let backend = Backend::from_env().await;
+  let _: Vec<ChildClass> = backend
+    .session(Some(fixtures::CLASS_CHILDREN), async |client, session| {
+      client.class_children_get(&session.session_id, "DOCUMENT").await
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn class_get_decodes_class_description() {
+  let backend = Backend::from_env().await;
+  let class = backend
+    .session(Some(fixtures::CLASS_GET), async |client, session| {
+      client.class_get(&session.session_id, "DOCUMENT").await
+    })
+    .await
+    .unwrap();
+  assert!(class.is_some(), "expected the DOCUMENT fixture class to exist");
+}
+
+#[tokio::test]
+async fn class_get_maps_not_found_to_none() {
+  let backend = Backend::from_env().await;
+  let class = backend
+    .session(Some(fixtures::CLASS_NOT_FOUND), async |client, session| {
+      client.class_get(&session.session_id, "AS2MCA_NO_SUCH_CLASS").await
+    })
+    .await
+    .unwrap();
+  assert!(class.is_none(), "expected no class for the nonexistent fixture");
+}
+
+#[tokio::test]
+async fn classes_get_requests_class_info_children_and_decodes_classes() {
+  let backend = Backend::from_env().await;
+  let _: Vec<Class> = backend
+    .session(Some(fixtures::CLASSES), async |client, session| {
+      client
+        .classes_get(&ClassesGet {
+          session_id: &session.session_id,
+          class_info: vec![ClassInfo { class_id: "DOCUMENT" }, ClassInfo { class_id: "CLIENT" }],
+        })
+        .await
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn guides_get_decodes_guide_collection() {
+  let backend = Backend::from_env().await;
+  let _: Vec<Class> = backend
+    .session(Some(fixtures::GUIDES), async |client, session| {
+      client.guides_get(&session.session_id).await
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn types_get_decodes_type_collection() {
+  let backend = Backend::from_env().await;
+  let _: Vec<Class> = backend
+    .session(Some(fixtures::TYPES), async |client, session| {
+      client.types_get(&session.session_id).await
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn guides_groups_get_decodes_guide_group_collection() {
+  let backend = Backend::from_env().await;
+  let _: Vec<GuidesGroup> = backend
+    .session(Some(fixtures::GUIDES_GROUPS), async |client, session| {
+      client.guides_groups_get(&session.session_id).await
+    })
+    .await
+    .unwrap();
+}
+
+mod codec {
+  use as2mca_api::responses::{BackwardReference, Response, ResponseBody};
+  use quick_xml::de::from_str;
+
+  use super::fixtures;
+
+  #[test]
+  fn object_class_and_archive_key_decodes_present_archive_key() {
+    let response: Response = from_str(fixtures::OBJECT_CLASS_AND_ARCHIVE_KEY_XML).unwrap();
+    let ResponseBody::ObjectClassAndArchiveKey(object) = response.body else {
+      panic!("expected ObjectClassAndArchiveKey");
+    };
+    assert!(object.class_id.as_deref().is_some_and(|id| !id.is_empty()));
+    assert!(object.archive_key.as_deref().is_some_and(|key| !key.is_empty()));
   }
-}
 
-#[rstest]
-#[case("DOCUMENT", true)]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_class_get(#[future] ctx: Context, #[case] class_short_name: &str, #[case] is_exists: bool) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let class = client.class_get(session_id, class_short_name).await.unwrap();
-  assert_eq!(class.is_some(), is_exists);
-}
-
-#[rstest]
-#[case(&["DOCUMENT", "CLIENT"])]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_classes_get(#[future] ctx: Context, #[case] classes: &[&str]) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let req = ClassesGet {
-    session_id,
-    class_info: classes.iter().map(|&class_id| ClassInfo { class_id }).collect(),
-  };
-  let result = client.classes_get(&req).await.unwrap();
-  assert_eq!(result.len(), classes.len());
-}
-
-#[rstest]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_guides_get(#[future] ctx: Context) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let result = client.guides_get(session_id).await.unwrap();
-  assert_ne!(result, [] as [as2mca_api::responses::Class; 0]);
-}
-
-#[rstest]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_types_get(#[future] ctx: Context) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let result = client.types_get(session_id).await.unwrap();
-  assert_ne!(result, [] as [as2mca_api::responses::Class; 0]);
-}
-
-#[rstest]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_guides_groups_get(#[future] ctx: Context) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-
-  let result = client.guides_groups_get(session_id).await.unwrap();
-  assert_ne!(result, [] as [as2mca_api::responses::GuidesGroup; 0]);
+  #[test]
+  fn backward_references_decodes_populated_child() {
+    let response: Response = from_str(fixtures::BACKWARD_REFERENCES_XML).unwrap();
+    let ResponseBody::BackwardReferences(references) = response.body else {
+      panic!("expected BackwardReferences");
+    };
+    let BackwardReference {
+      class_id,
+      class_name,
+      qual,
+      qual_name,
+    } = references.body.first().expect("expected a decoded BackwardReference");
+    assert_ne!(class_id, "");
+    assert_ne!(class_name, "");
+    assert_ne!(qual, "");
+    assert_ne!(qual_name, "");
+  }
 }

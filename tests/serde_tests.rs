@@ -3,6 +3,9 @@ use as2mca_api::{
   responses::{ControlState, ControlsStates, MethodResult, Validate},
 };
 
+#[path = "common/xml.rs"]
+mod xml;
+
 #[test]
 fn test_se_de_method_result() {
   {
@@ -16,9 +19,9 @@ fn test_se_de_method_result() {
       }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(
-      xml,
-      "<Result Value=\"4\"><ControlsStates><ControlState ID=\"4\" Value=\"4\"/></ControlsStates></Result>"
+    xml::assert_xml_eq(
+      &xml,
+      "<Result Value=\"4\"><ControlsStates><ControlState ID=\"4\" Value=\"4\"/></ControlsStates></Result>",
     );
     let new_res: MethodResult = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
@@ -34,9 +37,9 @@ fn test_se_de_method_result() {
       }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(
-      xml,
-      "<Result><ControlsStates><ControlState ID=\"4\" Value=\"4\"/></ControlsStates></Result>"
+    xml::assert_xml_eq(
+      &xml,
+      "<Result><ControlsStates><ControlState ID=\"4\" Value=\"4\"/></ControlsStates></Result>",
     );
     let new_res: MethodResult = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
@@ -47,7 +50,7 @@ fn test_se_de_method_result() {
       controls_states: Some(ControlsStates { items: vec![] }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(xml, "<Result><ControlsStates/></Result>");
+    xml::assert_xml_eq(&xml, "<Result><ControlsStates/></Result>");
     let new_res: MethodResult = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
   }
@@ -57,7 +60,7 @@ fn test_se_de_method_result() {
       controls_states: None,
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(xml, "<Result/>");
+    xml::assert_xml_eq(&xml, "<Result/>");
     let new_res: MethodResult = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
   }
@@ -77,9 +80,9 @@ fn test_se_de_validate() {
       }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(
-      xml,
-      "<Validate DebugText=\"4\" ObjectID=\"4\"><ControlsStates><ControlState ID=\"4\" Value=\"4\"/></ControlsStates></Validate>"
+    xml::assert_xml_eq(
+      &xml,
+      "<Validate DebugText=\"4\" ObjectID=\"4\"><ControlsStates><ControlState ID=\"4\" Value=\"4\"/></ControlsStates></Validate>",
     );
     let new_res: Validate = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
@@ -91,9 +94,9 @@ fn test_se_de_validate() {
       controls_states: Some(ControlsStates { items: vec![] }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(
-      xml,
-      "<Validate DebugText=\"4\" ObjectID=\"4\"><ControlsStates/></Validate>"
+    xml::assert_xml_eq(
+      &xml,
+      "<Validate DebugText=\"4\" ObjectID=\"4\"><ControlsStates/></Validate>",
     );
     let new_res: Validate = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
@@ -105,7 +108,7 @@ fn test_se_de_validate() {
       controls_states: Some(ControlsStates { items: vec![] }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(xml, "<Validate ObjectID=\"4\"><ControlsStates/></Validate>");
+    xml::assert_xml_eq(&xml, "<Validate ObjectID=\"4\"><ControlsStates/></Validate>");
     let new_res: Validate = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
   }
@@ -116,7 +119,7 @@ fn test_se_de_validate() {
       controls_states: Some(ControlsStates { items: vec![] }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(xml, "<Validate><ControlsStates/></Validate>");
+    xml::assert_xml_eq(&xml, "<Validate><ControlsStates/></Validate>");
     let new_res: Validate = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
   }
@@ -127,7 +130,7 @@ fn test_se_de_validate() {
       controls_states: None,
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(xml, "<Validate/>");
+    xml::assert_xml_eq(&xml, "<Validate/>");
     let new_res: Validate = quick_xml::de::from_str(&xml).unwrap();
     assert_eq!(res, new_res);
   }
@@ -158,9 +161,9 @@ fn test_se_de_view_data_get_cancelable() {
       }),
     };
     let xml = quick_xml::se::to_string(&res).unwrap();
-    assert_eq!(
-      xml,
-      "<ViewDataGetCancelable SessionID=\"4\" ViewShortName=\"4\" ClassID=\"4\" Hint=\"4\" AllowTimestampMilliseconds=\"false\"><UserFilter><AND><CaseInsensitiveFilter ColumnName=\"4\" Operator=\"=\" Value=\"4\"/></AND></UserFilter></ViewDataGetCancelable>"
+    xml::assert_xml_eq(
+      &xml,
+      "<ViewDataGetCancelable SessionID=\"4\" ViewShortName=\"4\" ClassID=\"4\" Hint=\"4\" AllowTimestampMilliseconds=\"false\"><UserFilter><AND><CaseInsensitiveFilter ColumnName=\"4\" Operator=\"=\" Value=\"4\"/></AND></UserFilter></ViewDataGetCancelable>",
     );
   }
 }
@@ -188,8 +191,8 @@ fn test_se_de_method_validate() {
     ..Default::default()
   };
   let xml = quick_xml::se::to_string(&res).unwrap();
-  assert_eq!(
-    xml,
-    "<MethodValidate SessionID=\"test\" MethodID=\"2255110342\" Type=\"VALIDATE\" Info=\"%PLPCALL%\" DoCommit=\"true\" GetDebugText=\"true\" OptimizedGridUpdates=\"true\"><ControlsStates><ControlState ID=\"1761776655\" Value=\"\"/><ControlState ID=\"1761776748\" Value=\"\"/></ControlsStates><PLPCallParameters/></MethodValidate>"
+  xml::assert_xml_eq(
+    &xml,
+    "<MethodValidate SessionID=\"test\" MethodID=\"2255110342\" Type=\"VALIDATE\" Info=\"%PLPCALL%\" DoCommit=\"true\" GetDebugText=\"true\" OptimizedGridUpdates=\"true\"><ControlsStates><ControlState ID=\"1761776655\" Value=\"\"/><ControlState ID=\"1761776748\" Value=\"\"/></ControlsStates><PLPCallParameters/></MethodValidate>",
   );
 }

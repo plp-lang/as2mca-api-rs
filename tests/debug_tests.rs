@@ -1,27 +1,32 @@
-use rstest::rstest;
+#[path = "common/dual_backend.rs"]
+mod dual_backend;
+#[path = "common/debug_fixtures.rs"]
+mod fixtures;
 
-use crate::common::ctx::{Context, ctx};
+use dual_backend::Backend;
 
-mod common;
-
-#[rstest]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_pipe_text_get(#[future] ctx: Context) {
-  let Context {
-    ref client,
-    ref session_id,
-    ref debug_pipe_name,
-  } = ctx.await;
-  client.pipe_text_get(session_id, debug_pipe_name).await.unwrap();
+#[tokio::test]
+async fn debug_text_from_session_pipe() {
+  Backend::from_env()
+    .await
+    .session_commands(&[fixtures::PIPE_TEXT], async |client, session| {
+      let _: String = client
+        .pipe_text_get(&session.session_id, &session.debug_pipe_name)
+        .await?;
+      Ok(())
+    })
+    .await
+    .unwrap();
 }
 
-#[rstest]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_debug_text_get(#[future] ctx: Context) {
-  let Context {
-    ref client,
-    ref session_id,
-    ..
-  } = ctx.await;
-  client.debug_text_get(session_id, "B").await.unwrap();
+#[tokio::test]
+async fn debug_text_in_direction_b() {
+  Backend::from_env()
+    .await
+    .session_commands(&[fixtures::DEBUG_TEXT], async |client, session| {
+      let _: String = client.debug_text_get(&session.session_id, "B").await?;
+      Ok(())
+    })
+    .await
+    .unwrap();
 }
