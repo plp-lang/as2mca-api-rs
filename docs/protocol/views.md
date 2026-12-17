@@ -2546,6 +2546,10 @@ pub enum Filter<'a> {
   Simple(SimpleFilter<'a>),
   #[serde(untagged)]
   CaseInsensitive(CaseInsensitiveFilter<'a>),
+  #[serde(untagged)]
+  Round(RoundFilter<'a>),
+  #[serde(untagged)]
+  Date(DateFilter<'a>),
 }
 ```
 
@@ -3194,6 +3198,10 @@ pub enum Filter<'a> {
   Simple(SimpleFilter<'a>),
   #[serde(untagged)]
   CaseInsensitive(CaseInsensitiveFilter<'a>),
+  #[serde(untagged)]
+  Round(RoundFilter<'a>),
+  #[serde(untagged)]
+  Date(DateFilter<'a>),
 }
 ```
 
@@ -3203,8 +3211,8 @@ pub enum Filter<'a> {
 | ----------------------- | ------------------------------------------------------------------------------- | --------------------------- | :-------: | ------------------- |
 | `SimpleFilter`          | [`SimpleFilter` (фильтр представления)](#xml-simplefilter-фильтр-представления) | `SimpleFilter<'a>`          | `0..*`    |                     |
 | `CaseInsensitiveFilter` | [`CaseInsensitiveFilter`](#xml-caseinsensitivefilter)                           | `CaseInsensitiveFilter<'a>` | `0..*`    |                     |
-| `RoundFilter`           | [`RoundFilter`](#xml-roundfilter)                                               | —                           | `0..*`    |                     |
-| `DateFilter`            | [`DateFilter`](#xml-datefilter)                                                 | —                           | `0..*`    |                     |
+| `RoundFilter`           | [`RoundFilter`](#xml-roundfilter)                                               | `RoundFilter<'a>`           | `0..*`    |                     |
+| `DateFilter`            | [`DateFilter`](#xml-datefilter)                                                 | `DateFilter<'a>`            | `0..*`    |                     |
 | `OR`                    | [`OR`](#xml-or)                                                                 | `Vec<Filter<'a>>`           | `0..*`    |                     |
 | `AND`                   | [`AND`](#xml-and)                                                               | `Vec<Filter<'a>>`           | `0..*`    |                     |
 
@@ -3354,14 +3362,15 @@ pub struct CollectionFilter<'a> {
 <DateFilter ColumnName="text" Operator="text" Value="text" Format="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::DateFilter`](../../src/requests/models.rs), вариант `Filter::Date`.
+В Rust `column_name` и `operator` обязательны при создании фильтра.
 
-| XML           | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| ------------- | -------- | -------- | :-------: | ------------------- |
-| `@ColumnName` | `string` | —        | `0..1`    | Имя колонки.        |
-| `@Operator`   | `string` | —        | `0..1`    |                     |
-| `@Value`      | `string` | —        | `0..1`    |                     |
-| `@Format`     | `string` | —        | `0..1`    |                     |
+| XML           | Тип XML  | Тип Rust          | Кратность | Назначение / формат |
+| ------------- | -------- | ----------------- | :-------: | ------------------- |
+| `@ColumnName` | `string` | `&'a str`         | `0..1`    | Имя колонки. |
+| `@Operator`   | `string` | `&'a str`         | `0..1`    | Оператор сравнения. |
+| `@Value`      | `string` | `Option<&'a str>` | `0..1`    | Значение для сравнения. |
+| `@Format`     | `string` | `Option<&'a str>` | `0..1`    | Формат даты в значении для сравнения. |
 
 <a name="xml-dependencyfilter"></a>
 
@@ -3455,8 +3464,8 @@ Rust: [`requests::Filter`](#xml-and). См. вариант `Or`.
 | ----------------------- | ------------------------------------------------------------------------------- | --------------------------- | :-------: | ------------------- |
 | `SimpleFilter`          | [`SimpleFilter` (фильтр представления)](#xml-simplefilter-фильтр-представления) | `SimpleFilter<'a>`          | `0..*`    |                     |
 | `CaseInsensitiveFilter` | [`CaseInsensitiveFilter`](#xml-caseinsensitivefilter)                           | `CaseInsensitiveFilter<'a>` | `0..*`    |                     |
-| `RoundFilter`           | [`RoundFilter`](#xml-roundfilter)                                               | —                           | `0..*`    |                     |
-| `DateFilter`            | [`DateFilter`](#xml-datefilter)                                                 | —                           | `0..*`    |                     |
+| `RoundFilter`           | [`RoundFilter`](#xml-roundfilter)                                               | `RoundFilter<'a>`           | `0..*`    |                     |
+| `DateFilter`            | [`DateFilter`](#xml-datefilter)                                                 | `DateFilter<'a>`            | `0..*`    |                     |
 | `OR`                    | [`OR`](#xml-or)                                                                 | `Vec<Filter<'a>>`           | `0..*`    |                     |
 | `AND`                   | [`AND`](#xml-and)                                                               | `Vec<Filter<'a>>`           | `0..*`    |                     |
 
@@ -3551,14 +3560,15 @@ pub struct ObjectFilter {
 <RoundFilter ColumnName="text" Operator="text" Value="text" Precision="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::RoundFilter`](../../src/requests/models.rs), вариант `Filter::Round`.
+В Rust `column_name` и `operator` обязательны при создании фильтра.
 
-| XML           | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| ------------- | -------- | -------- | :-------: | ------------------- |
-| `@ColumnName` | `string` | —        | `0..1`    | Имя колонки.        |
-| `@Operator`   | `string` | —        | `0..1`    |                     |
-| `@Value`      | `string` | —        | `0..1`    |                     |
-| `@Precision`  | `string` | —        | `0..1`    |                     |
+| XML           | Тип XML  | Тип Rust          | Кратность | Назначение / формат |
+| ------------- | -------- | ----------------- | :-------: | ------------------- |
+| `@ColumnName` | `string` | `&'a str`         | `0..1`    | Имя колонки. |
+| `@Operator`   | `string` | `&'a str`         | `0..1`    | Оператор сравнения. |
+| `@Value`      | `string` | `Option<&'a str>` | `0..1`    | Значение для сравнения. |
+| `@Precision`  | `string` | `Option<&'a str>` | `0..1`    | Точность округления. |
 
 <a name="xml-simplefilter-фильтр-представления"></a>
 

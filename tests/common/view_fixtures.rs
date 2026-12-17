@@ -55,3 +55,34 @@ pub const fn user_view_data() -> [Command<'static>; 2] {
     ),
   ]
 }
+
+pub const fn document_view_data_with_filters() -> [Command<'static>; 4] {
+  const FILTER_COLUMNS: &str = r#"<Response><Columns>
+    <Column Name="Amount" Width="100" Align="0" Position="1" Qual="AMOUNT" Alias="C_1"
+      Base="NUMBER" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"/>
+    <Column Name="Date" Width="100" Align="0" Position="2" Qual="DOC_DATE" Alias="C_2"
+      Base="DATE" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"/>
+  </Columns></Response>"#;
+  [
+    Command::new("ClassViewsGet", &[("ClassID", "DOCUMENT")], VIEWS),
+    Command::new("ViewColumnsGet", &[("ViewID", "413")], COLUMNS),
+    Command::new("ViewColumnsGet", &[("ViewID", "414")], FILTER_COLUMNS),
+    Command::new(
+      "ViewDataGetCancelable",
+      &[
+        ("ViewShortName", "VW_ALTERNATE"),
+        ("ClassID", "DOCUMENT"),
+        ("Hint", "FIRST_ROWS"),
+        ("AllowTimestampMilliseconds", "true"),
+        ("RowsLimit", "10"),
+      ],
+      r#"<Response><ViewData><Row><RowItem ColumnName="C_1" Value="1.25"/></Row></ViewData></Response>"#,
+    )
+    .with_children(
+      r#"<UserFilter><AND>
+        <RoundFilter ColumnName="C_1" Operator="&gt;=" Value="0" Precision="2"/>
+        <OR><DateFilter ColumnName="C_2" Operator="&gt;=" Value="2000-01-01" Format="YYYY-MM-DD"/></OR>
+      </AND></UserFilter>"#,
+    ),
+  ]
+}

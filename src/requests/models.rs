@@ -1018,6 +1018,46 @@ macro_rules! request_models {
       }
     }
 
+    request_struct! {
+      $mode;
+      /// Фильтр для сравнения числовых значений с округлением.
+      borrowed [#[derive(Deserialize)]]
+      pub struct RoundFilter<'a> {
+        /// Имя колонки.
+        #[serde(rename = "@ColumnName")]
+        pub column_name: text,
+        /// Оператор сравнения.
+        #[serde(rename = "@Operator")]
+        pub operator: text,
+        /// Значение для сравнения.
+        #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+        pub value: optional_text,
+        /// Точность округления.
+        #[serde(rename = "@Precision", default, skip_serializing_if = "Option::is_none")]
+        pub precision: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Фильтр для сравнения дат.
+      borrowed [#[derive(Deserialize)]]
+      pub struct DateFilter<'a> {
+        /// Имя колонки.
+        #[serde(rename = "@ColumnName")]
+        pub column_name: text,
+        /// Оператор сравнения.
+        #[serde(rename = "@Operator")]
+        pub operator: text,
+        /// Значение для сравнения.
+        #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+        pub value: optional_text,
+        /// Формат даты в значении для сравнения.
+        #[serde(rename = "@Format", default, skip_serializing_if = "Option::is_none")]
+        pub format: optional_text,
+      }
+    }
+
     request_enum! {
       $mode;
       /// Объединённый тип фильтра для представления.
@@ -1039,6 +1079,14 @@ macro_rules! request_models {
         borrowed [#[serde(untagged)]]
         owned [#[serde(rename = "CaseInsensitiveFilter")]]
         CaseInsensitive(nested(CaseInsensitiveFilter)),
+        /// Фильтр с округлением.
+        borrowed [#[serde(untagged)]]
+        owned [#[serde(rename = "RoundFilter")]]
+        Round(nested(RoundFilter)),
+        /// Фильтр по дате.
+        borrowed [#[serde(untagged)]]
+        owned [#[serde(rename = "DateFilter")]]
+        Date(nested(DateFilter)),
       }
     }
 

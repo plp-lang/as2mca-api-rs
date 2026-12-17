@@ -85,6 +85,23 @@ fn reads_nested_filters_and_preserves_their_xml_names() {
 }
 
 #[test]
+fn preserves_round_and_date_filters_through_owned_and_borrowed_xml() {
+  let xml = concat!(
+    r#"<Request><ViewDataGetCancelable SessionID="s" ViewShortName="v" ClassID="c" Hint="FIRST_ROWS" AllowTimestampMilliseconds="true">"#,
+    r#"<UserFilter><AND><RoundFilter ColumnName="C_1" Operator="&gt;=" Value="1.25" Precision="2"/><OR>"#,
+    r#"<DateFilter ColumnName="C_2" Operator="=" Value="2026-01-01" Format="YYYY-MM-DD"/>"#,
+    r#"<RoundFilter ColumnName="C_1" Operator="IS NULL"/><DateFilter ColumnName="C_2" Operator="IS NULL"/>"#,
+    r#"</OR></AND></UserFilter></ViewDataGetCancelable></Request>"#,
+  );
+  let request: owned::Request = de::from_str(xml).unwrap();
+  let borrowed = request.as_borrowed();
+
+  assert_eq!(borrowed.clone().into_owned(), request);
+  xml::assert_xml_eq(&se::to_string(&request).unwrap(), xml);
+  xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), xml);
+}
+
+#[test]
 fn reads_empty_and_multi_class_filters() {
   for children in ["", r#"<ClassInfo ClassID="a"/><ClassInfo ClassID="b"/>"#] {
     let xml = format!("<ClassFilter>{children}</ClassFilter>");

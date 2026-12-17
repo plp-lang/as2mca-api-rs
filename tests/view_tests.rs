@@ -1,6 +1,6 @@
 use as2mca_api::{
   error::Error,
-  requests::ViewDataGetCancelable,
+  requests::{DateFilter, Filter, RoundFilter, UserFilter, ViewDataGetCancelable},
   responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, View},
 };
 use rstest::rstest;
@@ -85,6 +85,66 @@ async fn user_view_rows() {
         }
       }
       Ok(())
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn document_view_rows_with_round_and_date_filters() {
+  Backend::from_env()
+    .await
+    .session_commands(&fixtures::document_view_data_with_filters(), async |client, session| {
+      let class_id = "DOCUMENT";
+      let views = client.class_views_get(&session.session_id, class_id).await?;
+      for view in views {
+        let columns = client.view_columns_get(&session.session_id, view.id).await?;
+        let column_alias = |base| {
+          columns
+            .iter()
+            .find(|column| column.base == base && !column.alias.is_empty())
+            .map(|column| column.alias.as_str())
+        };
+        let (Some(number_alias), Some(date_alias)) = (column_alias(ColumnBase::Number), column_alias(ColumnBase::Date))
+        else {
+          continue;
+        };
+        let rows: Vec<Row> = client
+          .view_data_get_cancelable(&ViewDataGetCancelable {
+            session_id: &session.session_id,
+            view_short_name: &view.short_name,
+            class_id,
+            user_filter: Some(UserFilter {
+              extra_filter: None,
+              filters: vec![Filter::And(vec![
+                Filter::Round(RoundFilter {
+                  column_name: number_alias,
+                  operator: ">=",
+                  value: Some("0"),
+                  precision: Some("2"),
+                }),
+                Filter::Or(vec![Filter::Date(DateFilter {
+                  column_name: date_alias,
+                  operator: ">=",
+                  value: Some("2000-01-01"),
+                  format: Some("YYYY-MM-DD"),
+                })]),
+              ])],
+            }),
+            ..Default::default()
+          })
+          .await?;
+        for Row { row_item } in rows {
+          for RowItem { column_name, value } in row_item {
+            let _: (&str, &str) = (&column_name, &value);
+          }
+        }
+        return Ok(());
+      }
+      Err(Error::UnexpectedResponse {
+        expected: "a DOCUMENT view with numeric and date column aliases".into(),
+        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
+      })
     })
     .await
     .unwrap();
