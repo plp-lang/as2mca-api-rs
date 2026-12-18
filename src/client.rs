@@ -20,12 +20,14 @@ use crate::{
     SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet,
     SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet,
     SystemSettingGet, SystemSettingsGet, SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet,
-    UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable, XML_HEADER,
+    UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable, ViewDataSumColumnsGet,
+    ViewDataSumColumnsGetCancelable, XML_HEADER,
   },
   responses::{
     BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, LobResponse, LobResponseBody, Method,
     MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row,
-    Session, Setting, State, SystemContextInfo, Transition, User, UserContent, Validate, View,
+    Session, Setting, State, SystemContextInfo, Transition, User, UserContent, Validate, View, ViewDataSumResponse,
+    ViewDataSumResponseBody,
   },
 };
 
@@ -1622,6 +1624,27 @@ impl Client {
     }
   }
 
+  /// Возвращает строки с суммами по колонкам представления.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_sum_columns_get"))]
+  pub async fn view_data_sum_columns_get(&self, req: &ViewDataSumColumnsGet<'_>) -> Result<Vec<Row>> {
+    self.view_data_sum_api(req).await
+  }
+
+  /// Возвращает строки с суммами по колонкам представления.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_sum_columns_get_cancelable"))]
+  pub async fn view_data_sum_columns_get_cancelable(
+    &self,
+    req: &ViewDataSumColumnsGetCancelable<'_>,
+  ) -> Result<Vec<Row>> {
+    self.view_data_sum_api(req).await
+  }
+
   /// Возвращает список колонок для указанного представления.
   ///
   /// # Arguments
@@ -1856,6 +1879,22 @@ impl Client {
         body => Ok(body),
       })
       .await
+  }
+
+  async fn view_data_sum_api<T: serde::Serialize + Sync>(&self, body: &T) -> Result<Vec<Row>> {
+    let body = self
+      .api_with(body, |ViewDataSumResponse::Response { body }| match body {
+        ViewDataSumResponseBody::Error(err) => Err(err),
+        body => Ok(body),
+      })
+      .await?;
+    match body {
+      ViewDataSumResponseBody::Rows(rows) => Ok(rows.row),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "Rows".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
   }
 
   async fn api_with<T, R, B>(

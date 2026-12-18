@@ -44,6 +44,33 @@ pub mod owned;
 
 request_models!(borrowed);
 
+impl<'a> From<ViewDataSumColumnsGet<'a>> for ViewDataSumColumnsGetCancelable<'a> {
+  fn from(request: ViewDataSumColumnsGet<'a>) -> Self {
+    let ViewDataSumColumnsGet {
+      session_id,
+      view_short_name,
+      class_id,
+      group_by,
+      use_archive_view,
+      allow_timestamp_milliseconds,
+      filter,
+      sum_columns,
+      group_columns,
+    } = request;
+    Self {
+      session_id,
+      view_short_name,
+      class_id,
+      group_by,
+      use_archive_view,
+      allow_timestamp_milliseconds,
+      filter,
+      sum_columns,
+      group_columns,
+    }
+  }
+}
+
 impl Request<RequestBody<'_>> {
   /// Преобразует XML-запрос во владеющий тип.
   #[must_use]

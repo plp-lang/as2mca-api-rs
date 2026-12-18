@@ -865,6 +865,33 @@ pub struct ViewData {
   pub row: Vec<Row>,
 }
 
+#[derive(Deserialize)]
+pub(crate) enum ViewDataSumResponse {
+  Response {
+    #[serde(rename = "$value")]
+    body: ViewDataSumResponseBody,
+  },
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) enum ViewDataSumResponseBody {
+  Rows(ViewData),
+  Error(Error),
+  #[serde(other)]
+  Other,
+}
+
+#[cfg(test)]
+mod view_data_sum_tests {
+  use super::ViewDataSumResponse;
+
+  #[test]
+  fn sum_columns_response_requires_response_envelope() {
+    let xml = "<Unrelated><Rows/></Unrelated>";
+    assert!(quick_xml::de::from_str::<ViewDataSumResponse>(xml).is_err());
+  }
+}
+
 /// Количество строк в представлении.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CountCancelable {

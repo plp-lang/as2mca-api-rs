@@ -1,5 +1,55 @@
 //! Общие объявления клиентских и серверных XML-моделей.
 
+macro_rules! view_data_sum_columns_request {
+  ($mode:ident, $name:ident, $doc:literal) => {
+    request_struct! {
+      $mode;
+      #[doc = $doc]
+      #[derive(Default)]
+      borrowed []
+      pub struct $name<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
+        pub session_id: optional_text,
+        /// Короткое имя представления.
+        #[serde(rename = "@ViewShortName", default, skip_serializing_if = "Option::is_none")]
+        pub view_short_name: optional_text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
+        pub class_id: optional_text,
+        /// Сортировка результата по колонкам.
+        #[serde(rename = "@GroupBy", default, skip_serializing_if = "Option::is_none")]
+        pub group_by: optional_text,
+        /// Запрашивать архивные данные.
+        #[serde(
+          rename = "@UseArchiveView",
+          default,
+          skip_serializing_if = "Option::is_none",
+          deserialize_with = "string_as_option_bool::deserialize"
+        )]
+        pub use_archive_view: copy(Option<bool>),
+        /// Разрешает миллисекунды в метках времени.
+        #[serde(
+          rename = "@AllowTimestampMilliseconds",
+          default,
+          skip_serializing_if = "Option::is_none",
+          deserialize_with = "string_as_option_bool::deserialize"
+        )]
+        pub allow_timestamp_milliseconds: copy(Option<bool>),
+        /// Фильтр данных представления.
+        #[serde(rename = "Filter", default, skip_serializing_if = "Option::is_none")]
+        pub filter: optional_nested(ViewDataFilter),
+        /// Колонки для суммирования.
+        #[serde(rename = "SumColumns", default, skip_serializing_if = "Option::is_none")]
+        pub sum_columns: optional_nested(SumColumns),
+        /// Колонки для группировки.
+        #[serde(rename = "GroupColumns", default, skip_serializing_if = "Option::is_none")]
+        pub group_columns: optional_nested(GroupColumns),
+      }
+    }
+  };
+}
+
 macro_rules! request_models {
   ($mode:ident) => {
     // Сессия и авторизация
@@ -993,6 +1043,98 @@ macro_rules! request_models {
       }
     }
 
+    view_data_sum_columns_request!($mode, ViewDataSumColumnsGet, "Запрос сумм по колонкам представления.");
+    view_data_sum_columns_request!(
+      $mode,
+      ViewDataSumColumnsGetCancelable,
+      "Запрос сумм по колонкам представления с возможностью отмены."
+    );
+
+    request_struct! {
+      $mode;
+      /// Фильтр строк перед суммированием.
+      #[derive(Default)]
+      #[serde(deny_unknown_fields)]
+      borrowed []
+      pub struct ViewDataFilter<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
+        pub session_id: optional_text,
+        /// Фильтр по коллекции.
+        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+        pub collection_filter: optional_nested(CollectionFilter),
+        /// Фильтр по объекту.
+        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
+        pub object_filter: copy(Option<ObjectFilter>),
+        /// Фильтр по классу.
+        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+        pub class_filter: optional_nested(ClassFilter),
+        /// Пользовательский фильтр.
+        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
+        pub user_filter: optional_nested(UserFilter),
+        /// Дополнительный фильтр.
+        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
+        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Колонки, значения которых надо просуммировать.
+      #[derive(Default)]
+      borrowed []
+      pub struct SumColumns<'a> {
+        /// Список колонок для суммирования.
+        #[serde(rename = "SumColumn", default, skip_serializing_if = "Vec::is_empty")]
+        pub columns: list(SumColumn),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Колонка для суммирования.
+      #[derive(Default)]
+      borrowed []
+      pub struct SumColumn<'a> {
+        /// Имя колонки в представлении.
+        #[serde(rename = "@NameInView", default, skip_serializing_if = "Option::is_none")]
+        pub name_in_view: optional_text,
+        /// Имя колонки в результате.
+        #[serde(rename = "@NameInSelect", default, skip_serializing_if = "Option::is_none")]
+        pub name_in_select: optional_text,
+        /// Точность суммы в формате сервера.
+        #[serde(rename = "@Precision", default, skip_serializing_if = "Option::is_none")]
+        pub precision: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Колонки, по которым надо сгруппировать строки.
+      #[derive(Default)]
+      borrowed []
+      pub struct GroupColumns<'a> {
+        /// Список колонок для группировки.
+        #[serde(rename = "GroupColumn", default, skip_serializing_if = "Vec::is_empty")]
+        pub columns: list(GroupColumn),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Колонка для группировки.
+      #[derive(Default)]
+      borrowed []
+      pub struct GroupColumn<'a> {
+        /// Имя колонки в представлении.
+        #[serde(rename = "@NameInView", default, skip_serializing_if = "Option::is_none")]
+        pub name_in_view: optional_text,
+        /// Имя колонки в результате.
+        #[serde(rename = "@NameInSelect", default, skip_serializing_if = "Option::is_none")]
+        pub name_in_select: optional_text,
+      }
+    }
+
     request_struct! {
       $mode;
       /// Фильтр по коллекции.
@@ -1308,6 +1450,8 @@ macro_rules! request_models {
         MethodEnd,
         ViewDataGetCancelable,
         ViewDataCountGetCancelable,
+        ViewDataSumColumnsGet,
+        ViewDataSumColumnsGetCancelable,
         ViewColumnsGet,
         ClassViewsGet,
         GuidesGet,

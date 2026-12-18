@@ -86,3 +86,29 @@ pub const fn document_view_data_with_filters() -> [Command<'static>; 4] {
     ),
   ]
 }
+
+pub const fn sum_columns(command: &'static str) -> [Command<'static>; 4] {
+  const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="C_2" Value="2026-01-01"/>
+    <RowItem ColumnName="TOTAL" Value="10.50"/></Row></Rows></Response>"#;
+  let [views, first_columns, second_columns, _] = document_view_data_with_filters();
+  [
+    views,
+    first_columns,
+    second_columns,
+    Command::new(
+      command,
+      &[
+        ("ViewShortName", "VW_ALTERNATE"),
+        ("ClassID", "DOCUMENT"),
+        ("GroupBy", "C_2"),
+        ("UseArchiveView", "false"),
+        ("AllowTimestampMilliseconds", "true"),
+      ],
+      ROWS,
+    )
+    .with_children(
+      r#"<SumColumns><SumColumn NameInView="C_1" NameInSelect="TOTAL" Precision="2"/></SumColumns>
+        <GroupColumns><GroupColumn NameInView="C_2" NameInSelect="C_2"/></GroupColumns>"#,
+    ),
+  ]
+}

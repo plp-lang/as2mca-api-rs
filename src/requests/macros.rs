@@ -89,8 +89,8 @@ macro_rules! request_struct {
       )*
     }
   ) => {
-    $(#[$meta])*
     #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+    $(#[$meta])*
     // The derive cannot infer the lifetime bound from a type macro expanding to `&str`.
     #[serde(bound(deserialize = "'de: 'a"))]
     $(#[$borrowed])*
@@ -130,8 +130,8 @@ macro_rules! request_struct {
       )*
     }
   ) => {
-    $(#[$meta])*
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    $(#[$meta])*
     pub struct $name {
       $(
         $(#[$field_meta])*

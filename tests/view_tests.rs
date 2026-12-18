@@ -1,6 +1,9 @@
 use as2mca_api::{
   error::Error,
-  requests::{DateFilter, Filter, RoundFilter, UserFilter, ViewDataGetCancelable},
+  requests::{
+    DateFilter, Filter, GroupColumn, GroupColumns, RoundFilter, SumColumn, SumColumns, UserFilter,
+    ViewDataGetCancelable, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
+  },
   responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, View},
 };
 use rstest::rstest;
@@ -138,6 +141,76 @@ async fn document_view_rows_with_round_and_date_filters() {
           for RowItem { column_name, value } in row_item {
             let _: (&str, &str) = (&column_name, &value);
           }
+        }
+        return Ok(());
+      }
+      Err(Error::UnexpectedResponse {
+        expected: "a DOCUMENT view with numeric and date column aliases".into(),
+        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
+      })
+    })
+    .await
+    .unwrap();
+}
+
+#[rstest]
+#[case::synchronous("ViewDataSumColumnsGet")]
+#[case::cancelable("ViewDataSumColumnsGetCancelable")]
+#[tokio::test]
+async fn sum_columns_returns_rows(#[case] command: &'static str) {
+  let commands = fixtures::sum_columns(command);
+  Backend::from_env()
+    .await
+    .session_commands(&commands, async |client, session| {
+      let class_id = "DOCUMENT";
+      let views = client.class_views_get(&session.session_id, class_id).await?;
+      for view in views {
+        let columns = client.view_columns_get(&session.session_id, view.id).await?;
+        let column_alias = |base| {
+          columns
+            .iter()
+            .find(|column| column.base == base && !column.alias.is_empty())
+            .map(|column| column.alias.as_str())
+        };
+        let (Some(amount), Some(group)) = (column_alias(ColumnBase::Number), column_alias(ColumnBase::Date)) else {
+          continue;
+        };
+        let request = ViewDataSumColumnsGet {
+          session_id: Some(&session.session_id),
+          class_id: Some(class_id),
+          view_short_name: Some(&view.short_name),
+          group_by: Some(group),
+          use_archive_view: Some(false),
+          allow_timestamp_milliseconds: Some(true),
+          sum_columns: Some(SumColumns {
+            columns: vec![SumColumn {
+              name_in_view: Some(amount),
+              name_in_select: Some("TOTAL"),
+              precision: Some("2"),
+            }],
+          }),
+          group_columns: Some(GroupColumns {
+            columns: vec![GroupColumn {
+              name_in_view: Some(group),
+              name_in_select: Some(group),
+            }],
+          }),
+          ..Default::default()
+        };
+        let rows: Vec<Row> = if command == "ViewDataSumColumnsGet" {
+          client.view_data_sum_columns_get(&request).await?
+        } else {
+          client
+            .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(request))
+            .await?
+        };
+        assert!(
+          !rows.is_empty(),
+          "expected aggregate rows from a populated DOCUMENT view"
+        );
+        for Row { row_item } in rows {
+          assert!(row_item.iter().any(|item| item.column_name == group));
+          assert!(row_item.iter().any(|item| item.column_name == "TOTAL"));
         }
         return Ok(());
       }

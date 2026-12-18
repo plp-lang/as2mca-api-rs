@@ -24,8 +24,8 @@
 | [`ViewDataStatisticsOnColumnGetCancelable`](#xml-viewdatastatisticsoncolumngetcancelable) | ❌ | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ❌ | ❌ |
 | [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget) | ❌ | [`StatisticsOnColumn`](#xml-statisticsoncolumn) | ❌ | ❌ |
 | [`ViewDataStatisticsOnColumnJobPing`](#xml-viewdatastatisticsoncolumnjobping) | ❌ | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ❌ | ❌ |
-| [`ViewDataSumColumnsGetCancelable`](#xml-viewdatasumcolumnsgetcancelable) | ❌ | [`ViewData`](#xml-viewdata) | ⚠️ `ViewData` | ❌ |
-| [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget) | ❌ | [`Rows`](#xml-rows) | ❌ | ❌ |
+| [`ViewDataSumColumnsGetCancelable`](#xml-viewdatasumcolumnsgetcancelable) | ⚠️ `ViewDataSumColumnsGetCancelable` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
+| [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget) | ⚠️ `ViewDataSumColumnsGet` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
 | [`ViewPrintPatternAdd`](#xml-viewprintpatternadd) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
 | [`ViewPrintPatternColumnsGet`](#xml-viewprintpatterncolumnsget) | ❌ | [`PrintPatternColumns`](#xml-printpatterncolumns) | ❌ | ❌ |
 | [`ViewPrintPatternDelete`](#xml-viewprintpatterndelete) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
@@ -1058,7 +1058,9 @@
 
 ### `ViewDataSumColumnsGetCancelable`
 
-Запускает отменяемый расчёт сумм по колонкам.
+Возвращает суммы по колонкам.
+
+В Rust `Client::view_data_sum_columns_get_cancelable` возвращает `Vec<Row>`, как и `Client::view_data_sum_columns_get`.
 
 **Запрос**
 
@@ -1097,51 +1099,27 @@
 </Request>
 ```
 
-| XML                           | Тип XML                                                                           | Тип Rust | Кратность | Назначение / формат                 |
-| ----------------------------- | --------------------------------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                  | `string`                                                                          | —        | `0..1`    | Идентификатор сессии.               |
-| `@ViewShortName`              | `string`                                                                          | —        | `0..1`    | Короткое имя представления.         |
-| `@GroupBy`                    | `string`                                                                          | —        | `0..1`    |                                     |
-| `Filter`                      | [`Filter` (фильтр данных представления)](#xml-filter-фильтр-данных-представления) | —        | `0..1`    |                                     |
-| `SumColumns`                  | контейнер                                                                         | —        | `0..1`    |                                     |
-| `SumColumns/SumColumn`        | [`SumColumn`](#xml-sumcolumn)                                                     | —        | `0..*`    |                                     |
-| `GroupColumns`                | контейнер                                                                         | —        | `0..1`    |                                     |
-| `GroupColumns/GroupColumn`    | [`GroupColumn`](#xml-groupcolumn)                                                 | —        | `0..*`    |                                     |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                    | `string`                                                                          | —        | `0..1`    | Идентификатор класса.               |
-| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    |                                     |
+Параметры совпадают с [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget).
 
 **Успешный ответ**
 
 ```xml
 <Response>
-  <ViewData Job="1" NextPingTimeout="1000"/>
+  <Rows>
+    <Row>
+      <RowItem><!-- структура: RowItem --></RowItem>
+    </Row>
+  </Rows>
 </Response>
 ```
 
-```xml
-<Response>
-  <ViewData>
-    <Row><!-- структура: Row --></Row>
-  </ViewData>
-</Response>
-```
-
-Номер задания и интервал опроса либо готовые строки.
-
-| XML                | Тип XML           | Тип Rust   | Кратность | Назначение / формат                        |
-| ------------------ | ----------------- | ---------- | :-------: | ------------------------------------------ |
-| `Row`              | [`Row`](#xml-row) | `Vec<Row>` | `0..*`    |                                            |
-| `@Job`             | `int`             | —          | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`             | —          | `0..1`    | Интервал до следующей проверки готовности. |
-
-Поля вложенных элементов: [`ViewData`](#xml-viewdata).
-
-Структура [запроса](#xml-viewdatasumcolumnsgetcancelable) и [ответа](#xml-viewdata).
+Структура [запроса](#xml-viewdatasumcolumnsgetcancelable) и [ответа](#xml-rows).
 
 ### `ViewDataSumColumnsGet`
 
 Возвращает суммы по колонкам.
+
+В Rust `Client::view_data_sum_columns_get` возвращает `Vec<Row>`.
 
 **Запрос**
 
@@ -1180,19 +1158,7 @@
 </Request>
 ```
 
-| XML                           | Тип XML                                                                           | Тип Rust | Кратность | Назначение / формат                 |
-| ----------------------------- | --------------------------------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                  | `string`                                                                          | —        | `0..1`    | Идентификатор сессии.               |
-| `@ViewShortName`              | `string`                                                                          | —        | `0..1`    | Короткое имя представления.         |
-| `@GroupBy`                    | `string`                                                                          | —        | `0..1`    |                                     |
-| `Filter`                      | [`Filter` (фильтр данных представления)](#xml-filter-фильтр-данных-представления) | —        | `0..1`    |                                     |
-| `SumColumns`                  | контейнер                                                                         | —        | `0..1`    |                                     |
-| `SumColumns/SumColumn`        | [`SumColumn`](#xml-sumcolumn)                                                     | —        | `0..*`    |                                     |
-| `GroupColumns`                | контейнер                                                                         | —        | `0..1`    |                                     |
-| `GroupColumns/GroupColumn`    | [`GroupColumn`](#xml-groupcolumn)                                                 | —        | `0..*`    |                                     |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                    | `string`                                                                          | —        | `0..1`    | Идентификатор класса.               |
-| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    |                                     |
+Поля запроса: [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget).
 
 **Успешный ответ**
 
@@ -1206,11 +1172,11 @@
 </Response>
 ```
 
-Строки представления.
+Строки с суммами по указанным колонкам.
 
 | XML   | Тип XML           | Тип Rust | Кратность | Назначение / формат |
 | ----- | ----------------- | -------- | :-------: | ------------------- |
-| `Row` | [`Row`](#xml-row) | —        | `0..*`    |                     |
+| `Row` | [`Row`](#xml-row) | `Vec<Row>` | `0..*`  |                     |
 
 Поля вложенных элементов: [`Rows`](#xml-rows).
 
@@ -1816,12 +1782,12 @@ pub struct Column {
 <GroupColumn NameInView="text" NameInSelect="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::GroupColumn`](../../src/requests/models.rs), элемент списка `GroupColumns`.
 
-| XML             | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| --------------- | -------- | -------- | :-------: | ------------------- |
-| `@NameInView`   | `string` | —        | `0..1`    |                     |
-| `@NameInSelect` | `string` | —        | `0..1`    |                     |
+| XML             | Тип XML  | Тип Rust          | Кратность | Назначение / формат       |
+| --------------- | -------- | ----------------- | :-------: | ------------------------- |
+| `@NameInView`   | `string` | `Option<&str>`    | `0..1`    | Имя колонки в представлении. |
+| `@NameInSelect` | `string` | `Option<&str>`    | `0..1`    | Имя колонки в результате. |
 
 <a name="xml-printpattern"></a>
 
@@ -1877,13 +1843,13 @@ pub struct Column {
 <SumColumn NameInView="text" NameInSelect="text" Precision="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::SumColumn`](../../src/requests/models.rs), элемент списка `SumColumns`.
 
-| XML             | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| --------------- | -------- | -------- | :-------: | ------------------- |
-| `@NameInView`   | `string` | —        | `0..1`    |                     |
-| `@NameInSelect` | `string` | —        | `0..1`    |                     |
-| `@Precision`    | `string` | —        | `0..1`    |                     |
+| XML             | Тип XML  | Тип Rust       | Кратность | Назначение / формат          |
+| --------------- | -------- | -------------- | :-------: | ---------------------------- |
+| `@NameInView`   | `string` | `Option<&str>` | `0..1`    | Имя колонки в представлении. |
+| `@NameInSelect` | `string` | `Option<&str>` | `0..1`    | Имя колонки в результате.    |
+| `@Precision`    | `string` | `Option<&str>` | `0..1`    | Точность суммы.              |
 
 <a name="xml-view"></a>
 
@@ -2532,7 +2498,10 @@ pub struct CountCancelable {
 </Filter>
 ```
 
-Rust: [`requests::Filter`](../../src/requests.rs). Объединённый тип фильтра для представления.
+Для запросов сумм Rust использует [`requests::ViewDataFilter`](../../src/requests/models.rs).
+В нём доступны `SessionID`, `CollectionFilter`, `ObjectFilter`, `ClassFilter`, `UserFilter`
+и `AdditionalFilterBind`. При чтении XML вложенные элементы `Filter`, которых нет в этом
+списке, приводят к ошибке. Перечисление `requests::Filter` ниже описывает условия внутри `UserFilter`.
 
 ```rust
 pub enum Filter<'a> {
@@ -2617,11 +2586,12 @@ pub enum Filter<'a> {
 </Rows>
 ```
 
-Отдельного типа в библиотеке нет.
+`Client::view_data_sum_columns_get` и `Client::view_data_sum_columns_get_cancelable`
+возвращают содержимое этого элемента как `Vec<Row>`.
 
-| XML   | Тип XML           | Тип Rust | Кратность | Назначение / формат |
-| ----- | ----------------- | -------- | :-------: | ------------------- |
-| `Row` | [`Row`](#xml-row) | —        | `0..*`    |                     |
+| XML   | Тип XML           | Тип Rust   | Кратность | Назначение / формат |
+| ----- | ----------------- | ---------- | :-------: | ------------------- |
+| `Row` | [`Row`](#xml-row) | `Vec<Row>` | `0..*`    |                     |
 
 <a name="xml-row"></a>
 
@@ -2864,23 +2834,10 @@ pub struct RowItem {
 </ViewDataSumColumnsGetCancelable>
 ```
 
-Запускает отменяемый расчёт сумм по колонкам.
+Возвращает суммы по колонкам.
 
-Отдельного типа в библиотеке нет.
-
-| XML                           | Тип XML                                                                           | Тип Rust | Кратность | Назначение / формат                 |
-| ----------------------------- | --------------------------------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                  | `string`                                                                          | —        | `0..1`    | Идентификатор сессии.               |
-| `@ViewShortName`              | `string`                                                                          | —        | `0..1`    | Короткое имя представления.         |
-| `@GroupBy`                    | `string`                                                                          | —        | `0..1`    |                                     |
-| `Filter`                      | [`Filter` (фильтр данных представления)](#xml-filter-фильтр-данных-представления) | —        | `0..1`    |                                     |
-| `SumColumns`                  | контейнер                                                                         | —        | `0..1`    |                                     |
-| `SumColumns/SumColumn`        | [`SumColumn`](#xml-sumcolumn)                                                     | —        | `0..*`    |                                     |
-| `GroupColumns`                | контейнер                                                                         | —        | `0..1`    |                                     |
-| `GroupColumns/GroupColumn`    | [`GroupColumn`](#xml-groupcolumn)                                                 | —        | `0..*`    |                                     |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                    | `string`                                                                          | —        | `0..1`    | Идентификатор класса.               |
-| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    |                                     |
+Rust: [`requests::ViewDataSumColumnsGetCancelable`](../../src/requests/models.rs).
+Поля запроса совпадают с [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget).
 
 <a name="xml-viewdatasumcolumnsget"></a>
 
@@ -2902,21 +2859,21 @@ pub struct RowItem {
 
 Возвращает суммы по колонкам.
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::ViewDataSumColumnsGet`](../../src/requests/models.rs).
 
-| XML                           | Тип XML                                                                           | Тип Rust | Кратность | Назначение / формат                 |
-| ----------------------------- | --------------------------------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                  | `string`                                                                          | —        | `0..1`    | Идентификатор сессии.               |
-| `@ViewShortName`              | `string`                                                                          | —        | `0..1`    | Короткое имя представления.         |
-| `@GroupBy`                    | `string`                                                                          | —        | `0..1`    |                                     |
-| `Filter`                      | [`Filter` (фильтр данных представления)](#xml-filter-фильтр-данных-представления) | —        | `0..1`    |                                     |
-| `SumColumns`                  | контейнер                                                                         | —        | `0..1`    |                                     |
-| `SumColumns/SumColumn`        | [`SumColumn`](#xml-sumcolumn)                                                     | —        | `0..*`    |                                     |
-| `GroupColumns`                | контейнер                                                                         | —        | `0..1`    |                                     |
-| `GroupColumns/GroupColumn`    | [`GroupColumn`](#xml-groupcolumn)                                                 | —        | `0..*`    |                                     |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                    | `string`                                                                          | —        | `0..1`    | Идентификатор класса.               |
-| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                                             | —        | `0..1`    |                                     |
+| XML                           | Тип XML                                                                           | Тип Rust                  | Кратность XML | Назначение / формат                   |
+| ----------------------------- | --------------------------------------------------------------------------------- | ------------------------- | :-----------: | ------------------------------------- |
+| `@SessionID`                  | `string`                                                                          | `Option<&str>`            | `0..1`        | Идентификатор сессии.                 |
+| `@ViewShortName`              | `string`                                                                          | `Option<&str>`            | `0..1`        | Короткое имя представления.           |
+| `@ClassID`                    | `string`                                                                          | `Option<&str>`            | `0..1`        | Идентификатор класса.                 |
+| `@GroupBy`                    | `string`                                                                          | `Option<&str>`            | `0..1`        | Сортировка результата по колонкам.    |
+| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                                             | `Option<bool>`            | `0..1`        | Запрашивать архивные данные.          |
+| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                                             | `Option<bool>`            | `0..1`        | Разрешать миллисекунды в метках времени. |
+| `Filter`                      | [`Filter` (фильтр данных представления)](#xml-filter-фильтр-данных-представления)   | `Option<ViewDataFilter>`  | `0..1`        | Фильтр строк перед суммированием.     |
+| `SumColumns`                  | контейнер                                                                         | `Option<SumColumns>`      | `0..1`        | Колонки, которые нужно просуммировать. |
+| `SumColumns/SumColumn`        | [`SumColumn`](#xml-sumcolumn)                                                     | `Vec<SumColumn>`          | `0..*`        | Колонки для суммирования.             |
+| `GroupColumns`                | контейнер                                                                         | `Option<GroupColumns>`    | `0..1`        | Колонки, по которым нужно сгруппировать строки. |
+| `GroupColumns/GroupColumn`    | [`GroupColumn`](#xml-groupcolumn)                                                 | `Vec<GroupColumn>`        | `0..*`        | Колонки для группировки.              |
 
 <a name="xml-viewinfo"></a>
 
