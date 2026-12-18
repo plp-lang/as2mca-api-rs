@@ -866,11 +866,19 @@ pub struct ViewData {
 }
 
 #[derive(Deserialize)]
-pub(crate) enum ViewDataSumResponse {
+pub(crate) enum ViewDataResponse<B> {
   Response {
     #[serde(rename = "$value")]
-    body: ViewDataSumResponseBody,
+    body: B,
   },
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) enum ViewDataStatisticsResponseBody {
+  StatisticsOnColumn(StatisticsOnColumn),
+  Error(Error),
+  #[serde(other)]
+  Other,
 }
 
 #[derive(Debug, Deserialize)]
@@ -883,12 +891,12 @@ pub(crate) enum ViewDataSumResponseBody {
 
 #[cfg(test)]
 mod view_data_sum_tests {
-  use super::ViewDataSumResponse;
+  use super::{ViewDataResponse, ViewDataSumResponseBody};
 
   #[test]
   fn sum_columns_response_requires_response_envelope() {
     let xml = "<Unrelated><Rows/></Unrelated>";
-    assert!(quick_xml::de::from_str::<ViewDataSumResponse>(xml).is_err());
+    assert!(quick_xml::de::from_str::<ViewDataResponse<ViewDataSumResponseBody>>(xml).is_err());
   }
 }
 
@@ -898,6 +906,26 @@ pub struct CountCancelable {
   /// Количество строк в представлении.
   #[serde(rename = "@Value")]
   pub value: i64,
+}
+
+/// Статистика по колонке представления в строковом формате сервера.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatisticsOnColumn {
+  /// Среднее значение.
+  #[serde(rename = "@Average", default, skip_serializing_if = "Option::is_none")]
+  pub average: Option<String>,
+  /// Минимальное значение.
+  #[serde(rename = "@Minimum", default, skip_serializing_if = "Option::is_none")]
+  pub minimum: Option<String>,
+  /// Максимальное значение.
+  #[serde(rename = "@Maximum", default, skip_serializing_if = "Option::is_none")]
+  pub maximum: Option<String>,
+  /// Сумма значений.
+  #[serde(rename = "@Sum", default, skip_serializing_if = "Option::is_none")]
+  pub sum: Option<String>,
+  /// Количество значений.
+  #[serde(rename = "@Count", default, skip_serializing_if = "Option::is_none")]
+  pub count: Option<String>,
 }
 
 /// Строка данных представления.

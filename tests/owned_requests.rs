@@ -85,6 +85,31 @@ fn reads_nested_filters_and_preserves_their_xml_names() {
 }
 
 #[test]
+fn column_statistics_request_preserves_supported_filters() {
+  let xml = r#"<Request><ViewDataStatisticsOnColumnGet SessionID="s" ViewShortName="v"
+    ColumnName="C_1" Precision="2" UseArchiveView="true" ClassID="c">
+    <CollectionFilter CollectionID="A &amp; B"/>
+    <ObjectFilter ObjectID="7"/>
+    <ClassFilter><ClassInfo ClassID="c"/></ClassFilter>
+    <UserFilter><AND><SimpleFilter ColumnName="C_1" Operator="=" Value="1"/></AND></UserFilter>
+    <AdditionalFilterBind Clause="C_1 &gt; 0"/>
+  </ViewDataStatisticsOnColumnGet></Request>"#;
+  let request: owned::Request = de::from_str(xml).unwrap();
+  let borrowed = request.as_borrowed();
+
+  xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), xml);
+  assert_eq!(borrowed.into_owned(), request);
+}
+
+#[test]
+fn column_statistics_request_rejects_unsupported_filters() {
+  let xml = r#"<Request><ViewDataStatisticsOnColumnGet>
+    <DynamicFilter Clause="1=0"/>
+  </ViewDataStatisticsOnColumnGet></Request>"#;
+  assert!(de::from_str::<owned::Request>(xml).is_err());
+}
+
+#[test]
 fn sum_columns_requests_preserve_nested_filters_and_column_lists() {
   for command in ["ViewDataSumColumnsGet", "ViewDataSumColumnsGetCancelable"] {
     let xml = format!(

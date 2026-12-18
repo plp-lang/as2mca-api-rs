@@ -20,14 +20,14 @@ use crate::{
     SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet,
     SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet,
     SystemSettingGet, SystemSettingsGet, SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet,
-    UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable, ViewDataSumColumnsGet,
-    ViewDataSumColumnsGetCancelable, XML_HEADER,
+    UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable,
+    ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable, XML_HEADER,
   },
   responses::{
     BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, LobResponse, LobResponseBody, Method,
     MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row,
-    Session, Setting, State, SystemContextInfo, Transition, User, UserContent, Validate, View, ViewDataSumResponse,
-    ViewDataSumResponseBody,
+    Session, Setting, State, StatisticsOnColumn, SystemContextInfo, Transition, User, UserContent, Validate, View,
+    ViewDataResponse, ViewDataStatisticsResponseBody, ViewDataSumResponseBody,
   },
 };
 
@@ -1624,6 +1624,30 @@ impl Client {
     }
   }
 
+  /// Возвращает статистику по колонке в формате сервера.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_statistics_on_column_get"))]
+  pub async fn view_data_statistics_on_column_get(
+    &self,
+    req: &ViewDataStatisticsOnColumnGet<'_>,
+  ) -> Result<StatisticsOnColumn> {
+    let body = self
+      .api_with(req, |ViewDataResponse::Response { body }| match body {
+        ViewDataStatisticsResponseBody::Error(err) => Err(err),
+        body => Ok(body),
+      })
+      .await?;
+    match body {
+      ViewDataStatisticsResponseBody::StatisticsOnColumn(statistics) => Ok(statistics),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "StatisticsOnColumn".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
   /// Возвращает строки с суммами по колонкам представления.
   ///
   /// # Errors
@@ -1883,7 +1907,7 @@ impl Client {
 
   async fn view_data_sum_api<T: serde::Serialize + Sync>(&self, body: &T) -> Result<Vec<Row>> {
     let body = self
-      .api_with(body, |ViewDataSumResponse::Response { body }| match body {
+      .api_with(body, |ViewDataResponse::Response { body }| match body {
         ViewDataSumResponseBody::Error(err) => Err(err),
         body => Ok(body),
       })

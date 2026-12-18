@@ -22,7 +22,7 @@
 | [`ViewDataJobDelete`](#xml-viewdatajobdelete) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
 | [`ViewDataJobPing`](#xml-viewdatajobping) | ❌ | [`ViewData`](#xml-viewdata) | ⚠️ `ViewData` | ❌ |
 | [`ViewDataStatisticsOnColumnGetCancelable`](#xml-viewdatastatisticsoncolumngetcancelable) | ❌ | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ❌ | ❌ |
-| [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget) | ❌ | [`StatisticsOnColumn`](#xml-statisticsoncolumn) | ❌ | ❌ |
+| [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget) | ⚠️ `ViewDataStatisticsOnColumnGet` | [`StatisticsOnColumn`](#xml-statisticsoncolumn) | ✅ `StatisticsOnColumn` | ⚠️ |
 | [`ViewDataStatisticsOnColumnJobPing`](#xml-viewdatastatisticsoncolumnjobping) | ❌ | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ❌ | ❌ |
 | [`ViewDataSumColumnsGetCancelable`](#xml-viewdatasumcolumnsgetcancelable) | ⚠️ `ViewDataSumColumnsGetCancelable` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
 | [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget) | ⚠️ `ViewDataSumColumnsGet` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
@@ -930,6 +930,10 @@
 
 Возвращает статистику по колонке.
 
+Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
+Использует существующие фильтры `CollectionFilter`, `ObjectFilter`, `ClassFilter`,
+`UserFilter` и `AdditionalFilterBind`.
+
 **Запрос**
 
 ```xml
@@ -973,30 +977,7 @@
 </Request>
 ```
 
-| XML                         | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| --------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`          | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`              | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`               | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`     | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`          | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`             | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`         | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`            | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@ColumnName`               | `string`                                                    | —        | `0..1`    | Имя колонки.                        |
-| `@Precision`                | `string`                                                    | —        | `0..1`    |                                     |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                  | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
+Поля запроса: [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget).
 
 **Успешный ответ**
 
@@ -1007,15 +988,7 @@
 </Response>
 ```
 
-| XML        | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| ---------- | -------- | -------- | :-------: | ------------------- |
-| `@Average` | `string` | —        | `0..1`    |                     |
-| `@Minimum` | `string` | —        | `0..1`    |                     |
-| `@Maximum` | `string` | —        | `0..1`    |                     |
-| `@Sum`     | `string` | —        | `0..1`    |                     |
-| `@Count`   | `string` | —        | `0..1`    |                     |
-
-Структура [запроса](#xml-viewdatastatisticsoncolumnget) и [ответа](#xml-statisticsoncolumn).
+Поля ответа: [`StatisticsOnColumn`](#xml-statisticsoncolumn).
 
 ### `ViewDataStatisticsOnColumnJobPing`
 
@@ -2753,32 +2726,32 @@ pub struct RowItem {
 
 Возвращает статистику по колонке.
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::ViewDataStatisticsOnColumnGet`](../../src/requests/models.rs).
 
 | XML                         | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
 | --------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`          | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`              | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`               | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`     | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
+| `@SessionID`                 | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `CollectionFilter`           | [`CollectionFilter`](#xml-collectionfilter) | `Option<CollectionFilter>` | `0..1` | |
+| `ObjectFilter`               | [`ObjectFilter`](#xml-objectfilter) | `Option<ObjectFilter>` | `0..1` | |
+| `ClassFilter`                | [`ClassFilter`](#xml-classfilter) | `Option<ClassFilter>` | `0..1` | |
+| `ClassFilter/ClassInfo`      | [`ClassInfo`](classes-and-types.md#xml-classinfo) | `Vec<ClassInfo>` | `0..*` | |
 | `DependencyFilter`          | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
 | `DynamicFilter`             | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
 | `DynamicFilterBind`         | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
+| `UserFilter`                 | [`UserFilter`](#xml-userfilter) | `Option<UserFilter>` | `0..1` | |
 | `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
+| `AdditionalFilterBind`       | [`AdditionalFilterBind`](#xml-additionalfilterbind) | `Option<AdditionalFilterBind>` | `0..1` | |
 | `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
 | `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
 | `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
 | `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
 | `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
 | `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`            | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@ColumnName`               | `string`                                                    | —        | `0..1`    | Имя колонки.                        |
-| `@Precision`                | `string`                                                    | —        | `0..1`    |                                     |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                  | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
+| `@ViewShortName`             | `string` | `Option<&str>` | `0..1` | Короткое имя представления. |
+| `@ColumnName`                | `string` | `Option<&str>` | `0..1` | Имя колонки. |
+| `@Precision`                 | `string` | `Option<&str>` | `0..1` | Точность в формате сервера. |
+| `@UseArchiveView`            | `boolean` (формат зависит от сервера) | `Option<bool>` | `0..1` | Запрашивает архивное представление. |
+| `@ClassID`                   | `string` | `Option<&str>` | `0..1` | Идентификатор класса. |
 
 <a name="xml-viewdatastatisticsoncolumnjobping"></a>
 
@@ -2806,15 +2779,15 @@ pub struct RowItem {
   Average="text" Minimum="text" Maximum="text" Sum="text" Count="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`responses::StatisticsOnColumn`](../../src/responses.rs).
 
-| XML        | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| ---------- | -------- | -------- | :-------: | ------------------- |
-| `@Average` | `string` | —        | `0..1`    |                     |
-| `@Minimum` | `string` | —        | `0..1`    |                     |
-| `@Maximum` | `string` | —        | `0..1`    |                     |
-| `@Sum`     | `string` | —        | `0..1`    |                     |
-| `@Count`   | `string` | —        | `0..1`    |                     |
+| XML        | Тип XML  | Тип Rust         | Кратность | Назначение / формат |
+| ---------- | -------- | ---------------- | :-------: | ------------------- |
+| `@Average` | `string` | `Option<String>` | `0..1`    | Среднее значение.   |
+| `@Minimum` | `string` | `Option<String>` | `0..1`    | Минимальное значение. |
+| `@Maximum` | `string` | `Option<String>` | `0..1`    | Максимальное значение. |
+| `@Sum`     | `string` | `Option<String>` | `0..1`    | Сумма значений. |
+| `@Count`   | `string` | `Option<String>` | `0..1`    | Количество значений. |
 
 <a name="xml-viewdatasumcolumnsgetcancelable"></a>
 

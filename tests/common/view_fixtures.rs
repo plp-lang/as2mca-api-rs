@@ -87,6 +87,70 @@ pub const fn document_view_data_with_filters() -> [Command<'static>; 4] {
   ]
 }
 
+const FULL_STATISTICS: &str =
+  r#"<Response><StatisticsOnColumn Average="5.25" Minimum="1.25" Maximum="9.25" Sum="10.50" Count="2"/></Response>"#;
+const COUNT_ONLY_STATISTICS: &str = r#"<Response><StatisticsOnColumn Count="0"/></Response>"#;
+
+#[test]
+fn column_statistics_decodes_present_and_omitted_attributes() {
+  use as2mca_api::responses::StatisticsOnColumn;
+
+  #[derive(serde::Deserialize)]
+  struct Response {
+    #[serde(rename = "StatisticsOnColumn")]
+    statistics: StatisticsOnColumn,
+  }
+
+  for (xml, present) in [(FULL_STATISTICS, true), (COUNT_ONLY_STATISTICS, false)] {
+    let Response { statistics } = quick_xml::de::from_str(xml).unwrap();
+    let StatisticsOnColumn {
+      average,
+      minimum,
+      maximum,
+      sum,
+      count,
+    } = statistics;
+
+    assert_eq!(
+      [average, minimum, maximum, sum, count].map(|value| value.is_some()),
+      [present, present, present, present, true]
+    );
+  }
+}
+
+pub const fn column_statistics(filtered: bool) -> [Command<'static>; 4] {
+  let [views, first_columns, second_columns, _] = document_view_data_with_filters();
+  let command = if filtered {
+    Command::new(
+      "ViewDataStatisticsOnColumnGet",
+      &[
+        ("ViewShortName", "VW_ALTERNATE"),
+        ("ClassID", "DOCUMENT"),
+        ("ColumnName", "C_1"),
+        ("Precision", "2"),
+        ("UseArchiveView", "false"),
+      ],
+      COUNT_ONLY_STATISTICS,
+    )
+    .with_children(
+      r#"<UserFilter><AND>
+        <RoundFilter ColumnName="C_1" Operator="&gt;=" Value="0" Precision="2"/>
+      </AND></UserFilter>"#,
+    )
+  } else {
+    Command::new(
+      "ViewDataStatisticsOnColumnGet",
+      &[
+        ("ViewShortName", "VW_ALTERNATE"),
+        ("ClassID", "DOCUMENT"),
+        ("ColumnName", "C_1"),
+      ],
+      FULL_STATISTICS,
+    )
+  };
+  [views, first_columns, second_columns, command]
+}
+
 pub const fn sum_columns(command: &'static str) -> [Command<'static>; 4] {
   const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="C_2" Value="2026-01-01"/>
     <RowItem ColumnName="TOTAL" Value="10.50"/></Row></Rows></Response>"#;

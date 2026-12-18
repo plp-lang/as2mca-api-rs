@@ -78,6 +78,15 @@ pub async fn help_not_installed() -> (MockServer, Client) {
   .await
 }
 
+pub async fn column_statistics_bad_session() -> (MockServer, Client) {
+  api_fault(
+    "ViewDataStatisticsOnColumnGet",
+    &[("SessionID", INACTIVE_SESSION_ID)],
+    xml_response(DISCONNECT_ERROR_XML),
+  )
+  .await
+}
+
 pub async fn blob_load(response: &str) -> (MockServer, Client) {
   api_fault(
     "BLOBLoad",

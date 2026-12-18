@@ -1,6 +1,6 @@
 //! Client behavior for responses that the configured stand cannot produce on demand.
 
-use as2mca_api::error::Error;
+use as2mca_api::{error::Error, requests::ViewDataStatisticsOnColumnGet};
 use reqwest::StatusCode;
 
 use wiremock_support::{DONE_RESPONSE, MOCK_PASSWORD, MOCK_USERNAME, verify_requests};
@@ -123,6 +123,20 @@ async fn system_help_system_info_get_returns_api_error_when_help_is_not_installe
     ),
     "{result:?}"
   );
+}
+
+#[tokio::test]
+async fn column_statistics_propagates_xml_api_error() {
+  let (server, client) = fixtures::column_statistics_bad_session().await;
+  let result = client
+    .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
+      session_id: Some(fixtures::INACTIVE_SESSION_ID),
+      ..Default::default()
+    })
+    .await;
+
+  verify_requests(&server, 1).await;
+  assert!(matches!(result, Err(Error::Api { .. })), "{result:?}");
 }
 
 #[tokio::test]

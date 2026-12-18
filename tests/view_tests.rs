@@ -2,9 +2,9 @@ use as2mca_api::{
   error::Error,
   requests::{
     DateFilter, Filter, GroupColumn, GroupColumns, RoundFilter, SumColumn, SumColumns, UserFilter,
-    ViewDataGetCancelable, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
+    ViewDataGetCancelable, ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
   },
-  responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, View},
+  responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, StatisticsOnColumn, View},
 };
 use rstest::rstest;
 
@@ -146,6 +146,61 @@ async fn document_view_rows_with_round_and_date_filters() {
       }
       Err(Error::UnexpectedResponse {
         expected: "a DOCUMENT view with numeric and date column aliases".into(),
+        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
+      })
+    })
+    .await
+    .unwrap();
+}
+
+#[rstest]
+#[case::unfiltered(false)]
+#[case::filtered(true)]
+#[tokio::test]
+async fn statistics_on_column_returns_optional_text_attributes(#[case] filtered: bool) {
+  Backend::from_env()
+    .await
+    .session_commands(&fixtures::column_statistics(filtered), async |client, session| {
+      let class_id = "DOCUMENT";
+      for view in client.class_views_get(&session.session_id, class_id).await? {
+        let columns = client.view_columns_get(&session.session_id, view.id).await?;
+        let Some(column) = columns
+          .iter()
+          .find(|column| column.base == ColumnBase::Number && !column.alias.is_empty())
+        else {
+          continue;
+        };
+        let StatisticsOnColumn {
+          average,
+          minimum,
+          maximum,
+          sum,
+          count,
+        } = client
+          .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
+            session_id: Some(&session.session_id),
+            class_id: Some(class_id),
+            view_short_name: Some(&view.short_name),
+            column_name: Some(&column.alias),
+            precision: filtered.then_some("2"),
+            use_archive_view: filtered.then_some(false),
+            user_filter: filtered.then(|| UserFilter {
+              extra_filter: None,
+              filters: vec![Filter::And(vec![Filter::Round(RoundFilter {
+                column_name: &column.alias,
+                operator: ">=",
+                value: Some("0"),
+                precision: Some("2"),
+              })])],
+            }),
+            ..Default::default()
+          })
+          .await?;
+        let _: [Option<String>; 5] = [average, minimum, maximum, sum, count];
+        return Ok(());
+      }
+      Err(Error::UnexpectedResponse {
+        expected: "a DOCUMENT view with a numeric column alias".into(),
         actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
       })
     })
