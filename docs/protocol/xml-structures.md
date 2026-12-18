@@ -224,6 +224,8 @@ pub enum ResponseBody {
   Setting(Setting),
   PipeText(PipeText),
   BackwardReferences(BackwardReferences),
+  StatesHistory(StatesHistory),
+  ValuesHistory(ValuesHistory),
   ViewData(ViewData),
   CountCancelable(CountCancelable),
   Transitions(Transitions),

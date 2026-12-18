@@ -27,6 +27,40 @@ pub const BACKWARD_REFERENCES: Command<'static> = Command::new(
   BACKWARD_REFERENCES_XML,
 );
 
+pub const STATES_HISTORY_XML: &str = r#"<Response><StatesHistory>
+    <StatesHistoryItem Time="01/01/2026 00:00:00" StateName="Открыт" UserName="Пользователь" UserID="12"/>
+    <StatesHistoryItem Time="" StateName="" UserName="" UserID=""/>
+  </StatesHistory></Response>"#;
+
+pub const STATES_HISTORY: Command<'static> = Command::new(
+  "ObjectStatesHistoryGet",
+  &[("ObjectID", "0"), ("ClassID", "USER")],
+  STATES_HISTORY_XML,
+);
+
+pub const STATES_HISTORY_EMPTY: Command<'static> = Command::new(
+  "ObjectStatesHistoryGet",
+  &[("ObjectID", "0"), ("ClassID", "USER")],
+  "<Response><StatesHistory/></Response>",
+);
+
+pub const VALUES_HISTORY_XML: &str = r#"<Response><ValuesHistory>
+    <ValuesHistoryItem Time="01/01/2026 00:00:00" Value="Новое имя" UserName="Пользователь" UserID="12"/>
+    <ValuesHistoryItem Time="" Value="" UserName="" UserID=""/>
+  </ValuesHistory></Response>"#;
+
+pub const VALUES_HISTORY: Command<'static> = Command::new(
+  "ObjectValuesHistoryGet",
+  &[("ObjectID", "0"), ("ClassID", "USER"), ("Qual", "NAME")],
+  VALUES_HISTORY_XML,
+);
+
+pub const VALUES_HISTORY_EMPTY: Command<'static> = Command::new(
+  "ObjectValuesHistoryGet",
+  &[("ObjectID", "0"), ("ClassID", "USER"), ("Qual", "NAME")],
+  "<Response><ValuesHistory/></Response>",
+);
+
 pub const CLASS_TRANSITIONS: Command<'static> = Command::new(
   "ClassTransitionsGet",
   &[("ClassID", "VZ_CARDS")],

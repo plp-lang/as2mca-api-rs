@@ -14,8 +14,8 @@
 | [`ObjectEditValidate`](#xml-objecteditvalidate) | ❌ | [`Object` (ответ на ObjectEditValidate)](#xml-object-ответ-на-objecteditvalidate) | ❌ | ❌ |
 | [`ObjectLockInformationGet` (запрос)](#xml-objectlockinformationget-запрос) | ❌ | [`ObjectLockInformationGet` (ответ)](#xml-objectlockinformationget-ответ) | ❌ | ❌ |
 | [`ObjectRequisiteValueGet`](#xml-objectrequisitevalueget) | ❌ | [`Result` (ответ на ObjectRequisiteValueGet)](#xml-result-ответ-на-objectrequisitevalueget) | ❌ | ❌ |
-| [`ObjectStatesHistoryGet`](#xml-objectstateshistoryget) | ❌ | [`StatesHistory`](#xml-stateshistory) | ❌ | ❌ |
-| [`ObjectValuesHistoryGet`](#xml-objectvalueshistoryget) | ❌ | [`ValuesHistory`](#xml-valueshistory) | ❌ | ❌ |
+| [`ObjectStatesHistoryGet`](#xml-objectstateshistoryget) | ✅ `ObjectStatesHistoryGet` | [`StatesHistory`](#xml-stateshistory) | ✅ `StatesHistory` | ✅ |
+| [`ObjectValuesHistoryGet`](#xml-objectvalueshistoryget) | ✅ `ObjectValuesHistoryGet` | [`ValuesHistory`](#xml-valueshistory) | ✅ `ValuesHistory` | ✅ |
 | [`ObjectsLock`](#xml-objectslock) | ⚠️ `ObjectsLock` | [`LockResult`](#xml-lockresult) | ✅ `LockResult` | ⚠️ |
 | [`ObjectsRelock`](#xml-objectsrelock) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
 | [`ObjectsUnlock`](#xml-objectsunlock) | ✅ `ObjectsUnlock` | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ✅ |
@@ -319,6 +319,8 @@
 
 Возвращает историю состояний объекта.
 
+Метод Rust: `Client::object_states_history_get(session_id, object_id, class_id)` возвращает `Vec<StatesHistoryItem>`, в том числе пустой.
+
 **Запрос**
 
 ```xml
@@ -328,11 +330,11 @@
 </Request>
 ```
 
-| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| ------------ | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`  | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@ClassID`   | `string` | —        | `0..1`    | Идентификатор класса.  |
+| XML          | Тип XML  | Тип Rust          | Кратность | Назначение / формат    |
+| ------------ | -------- | ----------------- | :-------: | ---------------------- |
+| `@SessionID` | `string` | `Option<&'a str>` | `0..1`    | Идентификатор сессии.  |
+| `@ObjectID`  | `string` | `Option<i64>`     | `0..1`    | Идентификатор объекта. |
+| `@ClassID`   | `string` | `Option<&'a str>` | `0..1`    | Идентификатор класса.  |
 
 **Успешный ответ**
 
@@ -345,9 +347,9 @@
 </Response>
 ```
 
-| XML                 | Тип XML                                       | Тип Rust | Кратность | Назначение / формат |
-| ------------------- | --------------------------------------------- | -------- | :-------: | ------------------- |
-| `StatesHistoryItem` | [`StatesHistoryItem`](#xml-stateshistoryitem) | —        | `0..*`    |                     |
+| XML                 | Тип XML                                       | Тип Rust                 | Кратность |
+| ------------------- | --------------------------------------------- | ------------------------ | :-------: |
+| `StatesHistoryItem` | [`StatesHistoryItem`](#xml-stateshistoryitem) | `Vec<StatesHistoryItem>` | `0..*`    |
 
 Поля вложенных элементов: [`StatesHistory`](#xml-stateshistory).
 
@@ -355,7 +357,9 @@
 
 ### `ObjectValuesHistoryGet`
 
-Возвращает историю значений объекта.
+Возвращает историю значений реквизита объекта.
+
+Метод Rust: `Client::object_values_history_get(session_id, object_id, class_id, qual)` возвращает `Vec<ValuesHistoryItem>`, в том числе пустой.
 
 **Запрос**
 
@@ -366,12 +370,12 @@
 </Request>
 ```
 
-| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| ------------ | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`  | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@Qual`      | `string` | —        | `0..1`    |                        |
-| `@ClassID`   | `string` | —        | `0..1`    | Идентификатор класса.  |
+| XML          | Тип XML  | Тип Rust          | Кратность | Назначение / формат      |
+| ------------ | -------- | ----------------- | :-------: | ------------------------ |
+| `@SessionID` | `string` | `Option<&'a str>` | `0..1`    | Идентификатор сессии.    |
+| `@ObjectID`  | `string` | `Option<i64>`     | `0..1`    | Идентификатор объекта.   |
+| `@Qual`      | `string` | `Option<&'a str>` | `0..1`    | Короткое имя реквизита.   |
+| `@ClassID`   | `string` | `Option<&'a str>` | `0..1`    | Идентификатор класса.    |
 
 **Успешный ответ**
 
@@ -384,9 +388,9 @@
 </Response>
 ```
 
-| XML                 | Тип XML                                       | Тип Rust | Кратность | Назначение / формат |
-| ------------------- | --------------------------------------------- | -------- | :-------: | ------------------- |
-| `ValuesHistoryItem` | [`ValuesHistoryItem`](#xml-valueshistoryitem) | —        | `0..*`    |                     |
+| XML                 | Тип XML                                       | Тип Rust                 | Кратность |
+| ------------------- | --------------------------------------------- | ------------------------ | :-------: |
+| `ValuesHistoryItem` | [`ValuesHistoryItem`](#xml-valueshistoryitem) | `Vec<ValuesHistoryItem>` | `0..*`    |
 
 Поля вложенных элементов: [`ValuesHistory`](#xml-valueshistory).
 
@@ -900,15 +904,9 @@ pub struct Object<'a> {
 <ObjectStatesHistoryGet SessionID="session-id" ObjectID="object-id" ClassID="class-id"/>
 ```
 
-Возвращает историю состояний объекта.
+Rust: [`requests::ObjectStatesHistoryGet`](../../src/requests.rs) и [`requests::owned::ObjectStatesHistoryGet`](../../src/requests/owned.rs).
 
-Отдельного типа в библиотеке нет.
-
-| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| ------------ | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`  | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@ClassID`   | `string` | —        | `0..1`    | Идентификатор класса.  |
+Атрибуты перечислены в [описании команды](#objectstateshistoryget). Поля со значением `None` опускаются при сериализации. Во владеющем типе строки представлены как `Option<String>`.
 
 <a name="xml-stateshistory"></a>
 
@@ -920,11 +918,7 @@ pub struct Object<'a> {
 </StatesHistory>
 ```
 
-Отдельного типа в библиотеке нет.
-
-| XML                 | Тип XML                                       | Тип Rust | Кратность | Назначение / формат |
-| ------------------- | --------------------------------------------- | -------- | :-------: | ------------------- |
-| `StatesHistoryItem` | [`StatesHistoryItem`](#xml-stateshistoryitem) | —        | `0..*`    |                     |
+Rust: [`responses::StatesHistory`](../../src/responses.rs). Поле `items: Vec<StatesHistoryItem>` содержит записи в порядке ответа сервера.
 
 <a name="xml-stateshistoryitem"></a>
 
@@ -935,14 +929,14 @@ pub struct Object<'a> {
   Time="01/01/2026 00:00:00" StateName="text" UserName="text" UserID="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`responses::StatesHistoryItem`](../../src/responses.rs).
 
 | XML          | Тип XML                          | Тип Rust | Кратность | Назначение / формат                                |
 | ------------ | -------------------------------- | -------- | :-------: | -------------------------------------------------- |
-| `@Time`      | `string` (`dd/MM/yyyy HH:mm:ss`) | —        | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@StateName` | `string`                         | —        | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@UserName`  | `string`                         | —        | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@UserID`    | `string`                         | —        | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@Time`      | `string` (`dd/MM/yyyy HH:mm:ss`) | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@StateName` | `string`                         | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@UserName`  | `string`                         | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@UserID`    | `string`                         | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
 
 <a name="xml-objectvalueshistoryget"></a>
 
@@ -953,16 +947,9 @@ pub struct Object<'a> {
   SessionID="session-id" ObjectID="object-id" Qual="text" ClassID="class-id"/>
 ```
 
-Возвращает историю значений объекта.
+Rust: [`requests::ObjectValuesHistoryGet`](../../src/requests.rs) и [`requests::owned::ObjectValuesHistoryGet`](../../src/requests/owned.rs).
 
-Отдельного типа в библиотеке нет.
-
-| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| ------------ | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`  | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@Qual`      | `string` | —        | `0..1`    |                        |
-| `@ClassID`   | `string` | —        | `0..1`    | Идентификатор класса.  |
+Атрибуты перечислены в [описании команды](#objectvalueshistoryget). Поля со значением `None` опускаются при сериализации. Во владеющем типе строки представлены как `Option<String>`.
 
 <a name="xml-valueshistory"></a>
 
@@ -974,11 +961,7 @@ pub struct Object<'a> {
 </ValuesHistory>
 ```
 
-Отдельного типа в библиотеке нет.
-
-| XML                 | Тип XML                                       | Тип Rust | Кратность | Назначение / формат |
-| ------------------- | --------------------------------------------- | -------- | :-------: | ------------------- |
-| `ValuesHistoryItem` | [`ValuesHistoryItem`](#xml-valueshistoryitem) | —        | `0..*`    |                     |
+Rust: [`responses::ValuesHistory`](../../src/responses.rs). Поле `items: Vec<ValuesHistoryItem>` содержит записи в порядке ответа сервера.
 
 <a name="xml-valueshistoryitem"></a>
 
@@ -989,14 +972,14 @@ pub struct Object<'a> {
   Time="01/01/2026 00:00:00" Value="text" UserName="text" UserID="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`responses::ValuesHistoryItem`](../../src/responses.rs).
 
 | XML         | Тип XML                          | Тип Rust | Кратность | Назначение / формат                                |
 | ----------- | -------------------------------- | -------- | :-------: | -------------------------------------------------- |
-| `@Time`     | `string` (`dd/MM/yyyy HH:mm:ss`) | —        | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@Value`    | `string`                         | —        | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@UserName` | `string`                         | —        | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@UserID`   | `string`                         | —        | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@Time`     | `string` (`dd/MM/yyyy HH:mm:ss`) | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@Value`    | `string`                         | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@UserName` | `string`                         | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@UserID`   | `string`                         | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
 
 <a name="xml-objectslock"></a>
 

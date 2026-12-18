@@ -13,7 +13,7 @@ use wiremock_support::{
 };
 
 #[path = "wiremock_support.rs"]
-mod wiremock_support;
+pub mod wiremock_support;
 
 const SESSION_ID: &str = "0123456789abcdef0123456789abcdef";
 const SESSION_COOKIE: &str = "JSESSIONID=mock-http-session";

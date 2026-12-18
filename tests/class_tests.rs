@@ -1,5 +1,6 @@
 use as2mca_api::requests::{ClassInfo, ClassesGet};
 use as2mca_api::responses::{BackwardReference, ChildClass, Class, GuidesGroup, ObjectClassAndArchiveKey, State};
+use as2mca_api::responses::{StatesHistoryItem, ValuesHistoryItem};
 use rstest::rstest;
 
 use dual_backend::{Backend, Command};
@@ -38,6 +39,68 @@ async fn object_backward_references_get_decodes_reference_collection() {
     })
     .await
     .unwrap();
+}
+
+#[rstest]
+#[case::with_items(fixtures::STATES_HISTORY)]
+#[case::empty(fixtures::STATES_HISTORY_EMPTY)]
+#[tokio::test]
+async fn object_states_history_get_decodes_history_collection(#[case] command: Command<'static>) {
+  let backend = Backend::from_env().await;
+  let items: Vec<StatesHistoryItem> = backend
+    .session(Some(command), async |client, session| {
+      client.object_states_history_get(&session.session_id, 0, "USER").await
+    })
+    .await
+    .unwrap();
+  for StatesHistoryItem {
+    time,
+    state_name: _,
+    user_name: _,
+    user_id: _,
+  } in items
+  {
+    assert_history_time(&time);
+  }
+}
+
+#[rstest]
+#[case::with_items(fixtures::VALUES_HISTORY)]
+#[case::empty(fixtures::VALUES_HISTORY_EMPTY)]
+#[tokio::test]
+async fn object_values_history_get_decodes_history_collection(#[case] command: Command<'static>) {
+  let backend = Backend::from_env().await;
+  let items: Vec<ValuesHistoryItem> = backend
+    .session(Some(command), async |client, session| {
+      client
+        .object_values_history_get(&session.session_id, 0, "USER", "NAME")
+        .await
+    })
+    .await
+    .unwrap();
+  for ValuesHistoryItem {
+    time,
+    value: _,
+    user_name: _,
+    user_id: _,
+  } in items
+  {
+    assert_history_time(&time);
+  }
+}
+
+fn assert_history_time(time: &str) {
+  if !time.is_empty() {
+    let pattern = b"00/00/0000 00:00:00";
+    assert_eq!(time.len(), pattern.len());
+    assert!(time.bytes().zip(pattern).all(|(actual, expected)| {
+      if *expected == b'0' {
+        actual.is_ascii_digit()
+      } else {
+        actual == *expected
+      }
+    }));
+  }
 }
 
 #[tokio::test]
@@ -173,8 +236,17 @@ async fn guides_groups_get_decodes_guide_group_collection() {
 mod codec {
   use as2mca_api::responses::{BackwardReference, Response, ResponseBody};
   use quick_xml::de::from_str;
+  use rstest::rstest;
 
-  use super::fixtures;
+  use super::{dual_backend::wiremock_support::xml, fixtures};
+
+  #[rstest]
+  #[case::states(fixtures::STATES_HISTORY_XML)]
+  #[case::values(fixtures::VALUES_HISTORY_XML)]
+  fn history_response_preserves_items_and_empty_attributes(#[case] input: &str) {
+    let response: Response = from_str(input).unwrap();
+    xml::assert_xml_eq(&quick_xml::se::to_string(&response).unwrap(), input);
+  }
 
   #[test]
   fn object_class_and_archive_key_decodes_present_archive_key() {

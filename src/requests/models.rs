@@ -494,6 +494,45 @@ macro_rules! request_models {
 
     request_struct! {
       $mode;
+      /// Запрос истории состояний объекта.
+      #[derive(Default)]
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ObjectStatesHistoryGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
+        pub session_id: optional_text,
+        /// Идентификатор объекта.
+        #[serde(rename = "@ObjectID", default, skip_serializing_if = "Option::is_none")]
+        pub object_id: copy(Option<i64>),
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
+        pub class_id: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос истории значений реквизита объекта.
+      #[derive(Default)]
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct ObjectValuesHistoryGet<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
+        pub session_id: optional_text,
+        /// Идентификатор объекта.
+        #[serde(rename = "@ObjectID", default, skip_serializing_if = "Option::is_none")]
+        pub object_id: copy(Option<i64>),
+        /// Короткое имя реквизита.
+        #[serde(rename = "@Qual", default, skip_serializing_if = "Option::is_none")]
+        pub qual: optional_text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
+        pub class_id: optional_text,
+      }
+    }
+
+    request_struct! {
+      $mode;
       /// Запрос переходов состояний ТБП.
       borrowed [#[derive(Copy, Deserialize)]]
       pub struct ClassTransitionsGet<'a> {
@@ -1480,6 +1519,8 @@ macro_rules! request_models {
         DebugTextGet,
         ObjectClassAndArchiveKeyGet,
         ObjectBackwardReferencesGet,
+        ObjectStatesHistoryGet,
+        ObjectValuesHistoryGet,
         ClassTransitionsGet,
         ClassStatesGet,
         ClassNeedCollectionIDCheck,

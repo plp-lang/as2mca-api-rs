@@ -16,18 +16,19 @@ use crate::{
     EmbeddedInteractionPost, EmbeddedInteractionRequiredCheck, GuidesGet, GuidesGroupsGet, MethodBegin,
     MethodClientScriptGet, MethodControlsGet, MethodEnd, MethodExecute, MethodParametersGet, MethodValidate,
     MethodValidateDefault, MethodVariablesGet, NetworkInformationSet, NovoAllowedCheck, ObjectBackwardReferencesGet,
-    ObjectClassAndArchiveKeyGet, ObjectsLock, ObjectsUnlock, PipeTextGet, ProtocolInfoGet, Request, SessionInit,
-    SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet,
-    SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet,
-    SystemSettingGet, SystemSettingsGet, SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet,
-    UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable,
-    ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable, XML_HEADER,
+    ObjectClassAndArchiveKeyGet, ObjectStatesHistoryGet, ObjectValuesHistoryGet, ObjectsLock, ObjectsUnlock,
+    PipeTextGet, ProtocolInfoGet, Request, SessionInit, SystemApplicationNameGet, SystemContextGet,
+    SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet, SystemInfoGet, SystemLimitGet,
+    SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet, SystemSettingGet, SystemSettingsGet,
+    SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet, UserProfilePropertyGet, ViewColumnsGet,
+    ViewDataCountGetCancelable, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet,
+    ViewDataSumColumnsGetCancelable, XML_HEADER,
   },
   responses::{
     BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, LobResponse, LobResponseBody, Method,
     MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row,
-    Session, Setting, State, StatisticsOnColumn, SystemContextInfo, Transition, User, UserContent, Validate, View,
-    ViewDataResponse, ViewDataStatisticsResponseBody, ViewDataSumResponseBody,
+    Session, Setting, State, StatesHistoryItem, StatisticsOnColumn, SystemContextInfo, Transition, User, UserContent,
+    Validate, ValuesHistoryItem, View, ViewDataResponse, ViewDataStatisticsResponseBody, ViewDataSumResponseBody,
   },
 };
 
@@ -1211,6 +1212,64 @@ impl Client {
       ResponseBody::BackwardReferences(refs) => Ok(refs.body),
       _ => Err(Error::UnexpectedResponse {
         expected: "BackwardReferences".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  /// Возвращает историю состояний объекта в порядке, возвращённом сервером.
+  ///
+  /// # Errors
+  /// Стандартные ошибки API и сетевые ошибки.
+  #[instrument(skip(self), err, fields(method = "object_states_history_get"))]
+  pub async fn object_states_history_get(
+    &self,
+    session_id: &str,
+    object_id: i64,
+    class_id: &str,
+  ) -> Result<Vec<StatesHistoryItem>> {
+    let body = self
+      .api(&ObjectStatesHistoryGet {
+        session_id: Some(session_id),
+        object_id: Some(object_id),
+        class_id: Some(class_id),
+      })
+      .await?;
+    match body {
+      ResponseBody::StatesHistory(history) => Ok(history.items),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "StatesHistory".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  /// Возвращает историю значений реквизита объекта в порядке, возвращённом сервером.
+  ///
+  /// `qual` — короткое имя реквизита.
+  ///
+  /// # Errors
+  /// Стандартные ошибки API и сетевые ошибки.
+  #[instrument(skip(self), err, fields(method = "object_values_history_get"))]
+  pub async fn object_values_history_get(
+    &self,
+    session_id: &str,
+    object_id: i64,
+    class_id: &str,
+    qual: &str,
+  ) -> Result<Vec<ValuesHistoryItem>> {
+    let body = self
+      .api(&ObjectValuesHistoryGet {
+        session_id: Some(session_id),
+        object_id: Some(object_id),
+        qual: Some(qual),
+        class_id: Some(class_id),
+      })
+      .await?;
+    match body {
+      ResponseBody::ValuesHistory(history) => Ok(history.items),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "ValuesHistory".to_string(),
         actual: format!("{body:?}"),
       }),
     }

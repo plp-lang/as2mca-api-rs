@@ -5,6 +5,18 @@ use quick_xml::{de, se};
 mod xml;
 
 #[test]
+fn object_history_requests_preserve_omitted_attributes() {
+  for input in [
+    r"<Request><ObjectStatesHistoryGet/></Request>",
+    r#"<Request><ObjectValuesHistoryGet Qual="A &amp; B"/></Request>"#,
+  ] {
+    let request: owned::Request = de::from_str(input).unwrap();
+    xml::assert_xml_eq(&se::to_string(&request).unwrap(), input);
+    xml::assert_xml_eq(&se::to_string(&request.as_borrowed()).unwrap(), input);
+  }
+}
+
+#[test]
 fn reads_owned_request_from_reader_and_borrows_decoded_string() {
   let xml = r#"<Request><SystemServerVersionGet SessionID="A &amp; B"/></Request>"#;
   let request: owned::Request = de::from_reader(xml.as_bytes()).unwrap();

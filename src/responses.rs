@@ -46,6 +46,8 @@ pub enum ResponseBody {
   Setting(Setting),
   PipeText(PipeText),
   BackwardReferences(BackwardReferences),
+  StatesHistory(StatesHistory),
+  ValuesHistory(ValuesHistory),
   ViewData(ViewData),
   CountCancelable(CountCancelable),
   Transitions(Transitions),
@@ -424,6 +426,56 @@ pub struct BackwardReferences {
   /// Список обратных ссылок, в том числе пустой.
   #[serde(default, rename = "$value")]
   pub body: Vec<BackwardReference>,
+}
+
+/// История состояний объекта.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatesHistory {
+  /// Записи истории в порядке, возвращённом сервером.
+  #[serde(rename = "StatesHistoryItem", default)]
+  pub items: Vec<StatesHistoryItem>,
+}
+
+/// Запись истории состояний объекта.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatesHistoryItem {
+  /// Время изменения в формате `dd/MM/yyyy HH:mm:ss` или пустая строка.
+  #[serde(rename = "@Time")]
+  pub time: String,
+  /// Название состояния.
+  #[serde(rename = "@StateName")]
+  pub state_name: String,
+  /// Имя пользователя.
+  #[serde(rename = "@UserName")]
+  pub user_name: String,
+  /// Идентификатор пользователя.
+  #[serde(rename = "@UserID")]
+  pub user_id: String,
+}
+
+/// История значений реквизита объекта.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ValuesHistory {
+  /// Записи истории в порядке, возвращённом сервером.
+  #[serde(rename = "ValuesHistoryItem", default)]
+  pub items: Vec<ValuesHistoryItem>,
+}
+
+/// Запись истории значений реквизита объекта.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ValuesHistoryItem {
+  /// Время изменения в формате `dd/MM/yyyy HH:mm:ss` или пустая строка.
+  #[serde(rename = "@Time")]
+  pub time: String,
+  /// Значение реквизита.
+  #[serde(rename = "@Value")]
+  pub value: String,
+  /// Имя пользователя.
+  #[serde(rename = "@UserName")]
+  pub user_name: String,
+  /// Идентификатор пользователя.
+  #[serde(rename = "@UserID")]
+  pub user_id: String,
 }
 
 /// Переход состояний ТБП.

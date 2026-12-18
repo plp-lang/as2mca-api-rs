@@ -9,7 +9,7 @@ use wiremock::{
 };
 
 #[path = "xml.rs"]
-mod xml;
+pub mod xml;
 
 use xml::{Element, Node, parse_xml};
 
