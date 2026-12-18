@@ -79,6 +79,22 @@ pub enum ResponseBody {
   StreamData(StreamData),
 }
 
+#[derive(Deserialize)]
+#[serde(rename = "Response")]
+pub(crate) struct LobResponse {
+  #[serde(rename = "$value")]
+  pub(crate) body: LobResponseBody,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) enum LobResponseBody {
+  #[serde(rename = "CLOB")]
+  Clob(CLOB),
+  #[serde(rename = "BLOB")]
+  Blob(BLOB),
+  Error(Error),
+}
+
 /// Ответ "Not Found" (пустой).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NotFound {}
@@ -352,6 +368,22 @@ pub struct DebugText {
   /// Отладочная информация (может быть пустой).
   #[serde(rename = "@Value")]
   pub value: String,
+}
+
+/// Текст, возвращённый командой `CLOBLoad`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CLOB {
+  /// Текстовое содержимое CLOB.
+  #[serde(rename = "@CLOBContent")]
+  pub content: String,
+}
+
+/// Содержимое BLOB в Base64, возвращённое командой `BLOBLoad`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BLOB {
+  /// Строка Base64 из атрибута `BLOBContent`, без декодирования.
+  #[serde(rename = "@BLOBContent")]
+  pub content: String,
 }
 
 //======================================================================================================================

@@ -364,6 +364,48 @@ macro_rules! request_models {
       }
     }
 
+    // Чтение LOB
+
+    request_struct! {
+      $mode;
+      /// Запрос текстового содержимого CLOB.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct CLOBLoad<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор объекта.
+        #[serde(rename = "@ObjectID")]
+        pub object_id: text,
+        /// Короткое имя ТБП.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+        /// Короткое имя колонки представления.
+        #[serde(rename = "@Qualificator")]
+        pub qualificator: text,
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Запрос бинарного содержимого BLOB.
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct BLOBLoad<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Идентификатор объекта.
+        #[serde(rename = "@ObjectID")]
+        pub object_id: text,
+        /// Короткое имя ТБП.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+        /// Короткое имя колонки представления.
+        #[serde(rename = "@Qualificator")]
+        pub qualificator: text,
+      }
+    }
+
     // ТБП и их экземпляры
 
     request_struct! {

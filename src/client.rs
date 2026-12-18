@@ -10,12 +10,12 @@ use tracing::instrument;
 use crate::{
   error::{Error, Result},
   requests::{
-    AuthenticationURLGet, ClassChildrenGet, ClassGet, ClassMethodsGet, ClassNeedCollectionIDCheck, ClassStatesGet,
-    ClassTransitionsGet, ClassViewsGet, ClassesGet, ContextInformationAvailableCheck, DebugTextGet, Disconnect,
-    EmbeddedInteractionAvailableCheck, EmbeddedInteractionGet, EmbeddedInteractionGetResource, EmbeddedInteractionPost,
-    EmbeddedInteractionRequiredCheck, GuidesGet, GuidesGroupsGet, MethodBegin, MethodClientScriptGet,
-    MethodControlsGet, MethodEnd, MethodExecute, MethodParametersGet, MethodValidate, MethodValidateDefault,
-    MethodVariablesGet, NetworkInformationSet, NovoAllowedCheck, ObjectBackwardReferencesGet,
+    AuthenticationURLGet, BLOBLoad, CLOBLoad, ClassChildrenGet, ClassGet, ClassMethodsGet, ClassNeedCollectionIDCheck,
+    ClassStatesGet, ClassTransitionsGet, ClassViewsGet, ClassesGet, ContextInformationAvailableCheck, DebugTextGet,
+    Disconnect, EmbeddedInteractionAvailableCheck, EmbeddedInteractionGet, EmbeddedInteractionGetResource,
+    EmbeddedInteractionPost, EmbeddedInteractionRequiredCheck, GuidesGet, GuidesGroupsGet, MethodBegin,
+    MethodClientScriptGet, MethodControlsGet, MethodEnd, MethodExecute, MethodParametersGet, MethodValidate,
+    MethodValidateDefault, MethodVariablesGet, NetworkInformationSet, NovoAllowedCheck, ObjectBackwardReferencesGet,
     ObjectClassAndArchiveKeyGet, ObjectsLock, ObjectsUnlock, PipeTextGet, ProtocolInfoGet, Request, SessionInit,
     SystemApplicationNameGet, SystemContextGet, SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet,
     SystemInfoGet, SystemLimitGet, SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet,
@@ -23,9 +23,9 @@ use crate::{
     UserProfilePropertyGet, ViewColumnsGet, ViewDataCountGetCancelable, ViewDataGetCancelable, XML_HEADER,
   },
   responses::{
-    BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, Method, MethodFrame, MethodParameter,
-    MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row, Session, Setting, State,
-    SystemContextInfo, Transition, User, UserContent, Validate, View,
+    BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, LobResponse, LobResponseBody, Method,
+    MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row,
+    Session, Setting, State, SystemContextInfo, Transition, User, UserContent, Validate, View,
   },
 };
 
@@ -1073,6 +1073,74 @@ impl Client {
   }
 
   //====================================================================================================================
+  // Чтение LOB
+  //====================================================================================================================
+
+  /// Возвращает текстовое содержимое CLOB.
+  ///
+  /// `object_id` — идентификатор объекта, `class_id` — короткое имя ТБП,
+  /// `qualificator` — короткое имя колонки представления.
+  ///
+  /// # Errors
+  /// Возвращает ошибку API, транспорта или разбора при неуспешном запросе.
+  #[instrument(skip(self), err, fields(method = "clob_load"))]
+  pub async fn clob_load(
+    &self,
+    session_id: &str,
+    object_id: &str,
+    class_id: &str,
+    qualificator: &str,
+  ) -> Result<String> {
+    let body = self
+      .lob_api(&CLOBLoad {
+        session_id,
+        object_id,
+        class_id,
+        qualificator,
+      })
+      .await?;
+    match body {
+      LobResponseBody::Clob(clob) => Ok(clob.content),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "CLOB".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  /// Возвращает содержимое BLOB как строку Base64 без декодирования.
+  ///
+  /// `object_id` — идентификатор объекта, `class_id` — короткое имя ТБП,
+  /// `qualificator` — короткое имя колонки представления.
+  ///
+  /// # Errors
+  /// Возвращает ошибку API, транспорта или разбора XML.
+  #[instrument(skip(self), err, fields(method = "blob_load"))]
+  pub async fn blob_load(
+    &self,
+    session_id: &str,
+    object_id: &str,
+    class_id: &str,
+    qualificator: &str,
+  ) -> Result<String> {
+    let body = self
+      .lob_api(&BLOBLoad {
+        session_id,
+        object_id,
+        class_id,
+        qualificator,
+      })
+      .await?;
+    match body {
+      LobResponseBody::Blob(blob) => Ok(blob.content),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "BLOB".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  //====================================================================================================================
   // ТБП и типы
   //====================================================================================================================
 
@@ -1773,6 +1841,32 @@ impl Client {
   where
     T: serde::Serialize + Sync,
   {
+    self
+      .api_with(body, |response: Response| match response.body {
+        ResponseBody::Error(err) => Err(err),
+        body => Ok(body),
+      })
+      .await
+  }
+
+  async fn lob_api<T: serde::Serialize + Sync>(&self, body: &T) -> Result<LobResponseBody> {
+    self
+      .api_with(body, |response: LobResponse| match response.body {
+        LobResponseBody::Error(err) => Err(err),
+        body => Ok(body),
+      })
+      .await
+  }
+
+  async fn api_with<T, R, B>(
+    &self,
+    body: &T,
+    response_body: impl FnOnce(R) -> std::result::Result<B, crate::responses::Error> + Send,
+  ) -> Result<B>
+  where
+    T: serde::Serialize + Sync,
+    R: serde::de::DeserializeOwned,
+  {
     let url = self.endpoint("/api")?;
 
     let xml_body = quick_xml::se::to_string(&Request { body })?;
@@ -1804,14 +1898,11 @@ impl Client {
       "<- finished processing request"
     );
 
-    let parsed: Response = quick_xml::de::from_reader(response_bytes.as_ref())?;
-    match parsed.body {
-      ResponseBody::Error(err) => Err(Error::Api {
-        status_code,
-        message: err.text,
-        details: err.body.text,
-      }),
-      body => Ok(body),
-    }
+    let parsed = quick_xml::de::from_reader(response_bytes.as_ref())?;
+    response_body(parsed).map_err(|err| Error::Api {
+      status_code,
+      message: err.text,
+      details: err.body.text,
+    })
   }
 }

@@ -124,3 +124,25 @@ async fn system_help_system_info_get_returns_api_error_when_help_is_not_installe
     "{result:?}"
   );
 }
+
+#[tokio::test]
+async fn blob_load_returns_content_without_validating_base64() {
+  let (server, client) = fixtures::blob_load(fixtures::INVALID_BASE64_XML).await;
+  let result = client
+    .blob_load(fixtures::INACTIVE_SESSION_ID, "101", "DOCUMENT", "BINARY_CONTENT")
+    .await;
+
+  verify_requests(&server, 1).await;
+  assert_eq!(result.unwrap(), "!!!!");
+}
+
+#[tokio::test]
+async fn blob_load_propagates_xml_api_error() {
+  let (server, client) = fixtures::blob_load(fixtures::DISCONNECT_ERROR_XML).await;
+  let result = client
+    .blob_load(fixtures::INACTIVE_SESSION_ID, "101", "DOCUMENT", "BINARY_CONTENT")
+    .await;
+
+  verify_requests(&server, 1).await;
+  assert!(matches!(result, Err(Error::Api { .. })), "{result:?}");
+}

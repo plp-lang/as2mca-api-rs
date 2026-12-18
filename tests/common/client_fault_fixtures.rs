@@ -13,6 +13,7 @@ pub const DISCONNECT_ERROR_XML: &str = r#"<Response>
 pub const HELP_NOT_INSTALLED_XML: &str =
   r#"<Response><Error Text="Справка не установлена"><ServerErrorInfo Text=""/></Error></Response>"#;
 pub const MALFORMED_XML: &str = "<Response><Session";
+pub const INVALID_BASE64_XML: &str = r#"<Response><BLOB BLOBContent="!!!!"/></Response>"#;
 
 async fn auth_fault(status: u16, cookie: &'static str) -> (MockServer, Client) {
   let (server, client) = mock_client().await;
@@ -73,6 +74,20 @@ pub async fn help_not_installed() -> (MockServer, Client) {
     "SystemHelpSystemInfoGet",
     &[("SessionID", INACTIVE_SESSION_ID)],
     xml_response(HELP_NOT_INSTALLED_XML),
+  )
+  .await
+}
+
+pub async fn blob_load(response: &str) -> (MockServer, Client) {
+  api_fault(
+    "BLOBLoad",
+    &[
+      ("SessionID", INACTIVE_SESSION_ID),
+      ("ObjectID", "101"),
+      ("ClassID", "DOCUMENT"),
+      ("Qualificator", "BINARY_CONTENT"),
+    ],
+    xml_response(response),
   )
   .await
 }

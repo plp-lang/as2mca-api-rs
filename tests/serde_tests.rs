@@ -1,10 +1,29 @@
 use as2mca_api::{
   requests::{CaseInsensitiveFilter, Filter, MethodValidate, UserFilter, ViewDataGetCancelable},
-  responses::{ControlState, ControlsStates, MethodResult, Validate},
+  responses::{BLOB, CLOB, ControlState, ControlsStates, MethodResult, Validate},
 };
 
 #[path = "common/xml.rs"]
 mod xml;
+
+#[test]
+fn clob_response_preserves_text_and_empty_content() {
+  for (encoded, expected) in [(" Текст &amp; XML&#10; ", " Текст & XML\n "), ("", "")] {
+    let xml = format!(r#"<CLOB CLOBContent="{encoded}"/>"#);
+    let clob: CLOB = quick_xml::de::from_str(&xml).unwrap();
+    assert_eq!(clob.content, expected);
+  }
+}
+
+#[test]
+fn blob_response_preserves_base64_and_empty_content() {
+  for encoded in ["AP8=", ""] {
+    let xml = format!(r#"<BLOB BLOBContent="{encoded}"/>"#);
+    let blob: BLOB = quick_xml::de::from_str(&xml).unwrap();
+    assert_eq!(blob.content, encoded);
+    xml::assert_xml_eq(&quick_xml::se::to_string(&blob).unwrap(), &xml);
+  }
+}
 
 #[test]
 fn test_se_de_method_result() {

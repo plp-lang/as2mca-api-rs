@@ -10,11 +10,11 @@
 | [`AuthenticationURLGet`](#xml-authenticationurlget) | ✅ `AuthenticationURLGet` | [`AuthenticationURL`](#xml-authenticationurl) | ✅ `AuthenticationURL` | ✅ |
 | [`AutoLogonAuthenticationURLGet`](#xml-autologonauthenticationurlget) | ❌ | [`AuthenticationURL`](#xml-authenticationurl) | ✅ `AuthenticationURL` | ❌ |
 | [`BLOBLoadStream`](#xml-blobloadstream) | ❌ | [`StreamData`](xml-structures.md#xml-streamdata) | ✅ `StreamData` | ❌ |
-| [`BLOBLoad`](#xml-blobload) | ❌ | [`BLOB`](#xml-blob) | ❌ | ❌ |
+| [`BLOBLoad`](#xml-blobload) | ✅ `BLOBLoad` | [`BLOB`](#xml-blob) | ✅ `BLOB` | ✅ |
 | [`BLOBSave`](#xml-blobsave) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
 | [`BLOBSaveStream`](#xml-blobsavestream) | ❌ | [`StreamData`](xml-structures.md#xml-streamdata) | ✅ `StreamData` | ❌ |
 | [`CLOBLoadStream`](#xml-clobloadstream) | ❌ | [`StreamData`](xml-structures.md#xml-streamdata) | ✅ `StreamData` | ❌ |
-| [`CLOBLoad`](#xml-clobload) | ❌ | [`CLOB`](#xml-clob) | ❌ | ❌ |
+| [`CLOBLoad`](#xml-clobload) | ✅ `CLOBLoad` | [`CLOB`](#xml-clob) | ✅ `CLOB` | ✅ |
 | [`Connect`](#xml-connect) | ❌ | [`Session`](#xml-session) | ⚠️ `Session` | ❌ |
 | [`DSEExchange`](#xml-dseexchange) | ❌ | [`DSEResponse`](#xml-dseresponse) | ❌ | ❌ |
 | [`DebugPipeNameGet`](#xml-debugpipenameget) | ❌ | [`DebugPipeName`](#xml-debugpipename) | ❌ | ❌ |
@@ -162,35 +162,35 @@ URL передачи данных.
 
 ### `BLOBLoad`
 
-Возвращает содержимое BLOB.
+Возвращает содержимое BLOB. Метод Rust `Client::blob_load` передаёт все четыре атрибута запроса и возвращает `String` с данными в Base64 без декодирования.
 
 **Запрос**
 
 ```xml
 <Request>
   <BLOBLoad
-    SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="text"/>
+    SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="column-name"/>
 </Request>
 ```
 
-| XML             | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| --------------- | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID`    | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`     | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@ClassID`      | `string` | —        | `0..1`    | Идентификатор класса.  |
-| `@Qualificator` | `string` | —        | `0..1`    |                        |
+| XML             | Тип XML  | Тип Rust  | Кратность | Назначение / формат                 |
+| --------------- | -------- | --------- | :-------: | ----------------------------------- |
+| `@SessionID`    | `string` | `&'a str` | `0..1`    | Идентификатор сессии.                |
+| `@ObjectID`     | `string` | `&'a str` | `0..1`    | Идентификатор объекта.               |
+| `@ClassID`      | `string` | `&'a str` | `0..1`    | Короткое имя ТБП.                    |
+| `@Qualificator` | `string` | `&'a str` | `0..1`    | Короткое имя колонки представления.  |
 
 **Успешный ответ**
 
 ```xml
 <Response>
-  <BLOB BLOBContent="text"/>
+  <BLOB BLOBContent="AP8="/>
 </Response>
 ```
 
-| XML            | Тип XML  | Тип Rust | Кратность | Назначение / формат                                |
-| -------------- | -------- | -------- | :-------: | -------------------------------------------------- |
-| `@BLOBContent` | `string` | —        | `1`       | Если значение не задано, передаётся пустая строка. |
+| XML            | Тип XML           | Тип Rust  | Кратность | Назначение / формат                                |
+| -------------- | ----------------- | --------- | :-------: | -------------------------------------------------- |
+| `@BLOBContent` | `string` (Base64) | `String`  | `1`       | Если значение не задано, передаётся пустая строка. |
 
 Структура [запроса](#xml-blobload) и [ответа](#xml-blob).
 
@@ -306,23 +306,23 @@ URL передачи данных.
 
 ### `CLOBLoad`
 
-Возвращает текст CLOB.
+Возвращает текст CLOB. Метод Rust `Client::clob_load` передаёт все четыре атрибута запроса и возвращает `String`.
 
 **Запрос**
 
 ```xml
 <Request>
   <CLOBLoad
-    SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="text"/>
+    SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="column-name"/>
 </Request>
 ```
 
-| XML             | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| --------------- | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID`    | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`     | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@ClassID`      | `string` | —        | `0..1`    | Идентификатор класса.  |
-| `@Qualificator` | `string` | —        | `0..1`    |                        |
+| XML             | Тип XML  | Тип Rust  | Кратность | Назначение / формат                 |
+| --------------- | -------- | --------- | :-------: | ----------------------------------- |
+| `@SessionID`    | `string` | `&'a str` | `0..1`    | Идентификатор сессии.                |
+| `@ObjectID`     | `string` | `&'a str` | `0..1`    | Идентификатор объекта.               |
+| `@ClassID`      | `string` | `&'a str` | `0..1`    | Короткое имя ТБП.                    |
+| `@Qualificator` | `string` | `&'a str` | `0..1`    | Короткое имя колонки представления.  |
 
 **Успешный ответ**
 
@@ -334,7 +334,7 @@ URL передачи данных.
 
 | XML            | Тип XML  | Тип Rust | Кратность | Назначение / формат                                |
 | -------------- | -------- | -------- | :-------: | -------------------------------------------------- |
-| `@CLOBContent` | `string` | —        | `1`       | Если значение не задано, передаётся пустая строка. |
+| `@CLOBContent` | `string` | `String` | `1`       | Если значение не задано, передаётся пустая строка. |
 
 Структура [запроса](#xml-clobload) и [ответа](#xml-clob).
 
@@ -1330,33 +1330,20 @@ pub struct AuthenticationURL {
 
 ```xml
 <BLOBLoad
-  SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="text"/>
+  SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="column-name"/>
 ```
 
-Возвращает содержимое BLOB.
-
-Отдельного типа в библиотеке нет.
-
-| XML             | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| --------------- | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID`    | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`     | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@ClassID`      | `string` | —        | `0..1`    | Идентификатор класса.  |
-| `@Qualificator` | `string` | —        | `0..1`    |                        |
+Rust: [`requests::BLOBLoad<'a>`](../../src/requests/models.rs). Поля запроса описаны в разделе [`BLOBLoad`](#blobload).
 
 <a name="xml-blob"></a>
 
 ### `BLOB`
 
 ```xml
-<BLOB BLOBContent="text"/>
+<BLOB BLOBContent="AP8="/>
 ```
 
-Отдельного типа в библиотеке нет.
-
-| XML            | Тип XML  | Тип Rust | Кратность | Назначение / формат                                |
-| -------------- | -------- | -------- | :-------: | -------------------------------------------------- |
-| `@BLOBContent` | `string` | —        | `1`       | Если значение не задано, передаётся пустая строка. |
+Rust: [`responses::BLOB`](../../src/responses.rs). Поле `content: String` содержит строку Base64 из атрибута `BLOBContent`.
 
 <a name="xml-blobsave"></a>
 
@@ -1430,19 +1417,10 @@ pub struct AuthenticationURL {
 
 ```xml
 <CLOBLoad
-  SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="text"/>
+  SessionID="session-id" ObjectID="object-id" ClassID="class-id" Qualificator="column-name"/>
 ```
 
-Возвращает текст CLOB.
-
-Отдельного типа в библиотеке нет.
-
-| XML             | Тип XML  | Тип Rust | Кратность | Назначение / формат    |
-| --------------- | -------- | -------- | :-------: | ---------------------- |
-| `@SessionID`    | `string` | —        | `0..1`    | Идентификатор сессии.  |
-| `@ObjectID`     | `string` | —        | `0..1`    | Идентификатор объекта. |
-| `@ClassID`      | `string` | —        | `0..1`    | Идентификатор класса.  |
-| `@Qualificator` | `string` | —        | `0..1`    |                        |
+Rust: [`requests::CLOBLoad<'a>`](../../src/requests/models.rs). Поля запроса описаны в разделе [`CLOBLoad`](#clobload).
 
 <a name="xml-clob"></a>
 
@@ -1452,11 +1430,7 @@ pub struct AuthenticationURL {
 <CLOB CLOBContent="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
-
-| XML            | Тип XML  | Тип Rust | Кратность | Назначение / формат                                |
-| -------------- | -------- | -------- | :-------: | -------------------------------------------------- |
-| `@CLOBContent` | `string` | —        | `1`       | Если значение не задано, передаётся пустая строка. |
+Rust: [`responses::CLOB`](../../src/responses.rs). Поле `content: String` содержит текст.
 
 <a name="xml-connect"></a>
 

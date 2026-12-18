@@ -18,6 +18,7 @@
 | [`Response` (ошибка HTTP 500)](#xml-response-ошибка-http-500) | ⚠️ | HTTP-ошибка возвращается как `Error::Http`, XML не разбирается. |
 | HTTP 406 `Invalid request` | ⚠️ | HTTP-ошибка возвращается как `Error::Http`, текст ответа не разбирается. |
 | [`StreamData`](#xml-streamdata) | ✅ | `StreamData` разбирается; `Client::embedded_interaction_get_resource` возвращает URL. |
+| [`CLOB`](connection.md#xml-clob), [`BLOB`](connection.md#xml-blob) | ✅ | Разбираются методами `Client::clob_load` и `Client::blob_load` через отдельную оболочку ответа. |
 | [`Row`](views.md#xml-row) (потоковый) | ❌ | `Row` моделирует `RowItem`; отдельного потокового обработчика динамических колонок нет. |
 | [`NCLOB`](connection.md#xml-nclob) | ❌ | Нет варианта `ResponseBody`; `NCLOBLoadStream` по протоколу возвращает `StreamData`. |
 
