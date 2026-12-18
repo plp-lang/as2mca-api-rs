@@ -401,19 +401,19 @@ pub struct ObjectClassAndArchiveKey {
   pub archive_key: Option<String>,
 }
 
-/// Обратная ссылка на экземпляр.
+/// Тип ссылающегося объекта и реквизит, через который он ссылается на запрошенный объект.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackwardReference {
-  /// Короткое имя ТБП, которому принадлежит обратная ссылка.
+  /// Короткое имя типа ссылающегося объекта.
   #[serde(rename = "@ClassID")]
   pub class_id: String,
-  /// Полное имя ТБП.
+  /// Полное имя типа ссылающегося объекта.
   #[serde(rename = "@ClassName")]
   pub class_name: String,
-  /// Квалификатор.
+  /// Короткое имя реквизита, содержащего ссылку.
   #[serde(rename = "@Qual")]
   pub qual: String,
-  /// Имя квалификатора.
+  /// Полное имя реквизита, содержащего ссылку.
   #[serde(rename = "@QualName")]
   pub qual_name: String,
 }

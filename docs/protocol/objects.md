@@ -79,7 +79,7 @@
 ```xml
 <Response>
   <BackwardReferences>
-    <BackwardReference ClassID="class-id" ClassName="text" Qual="text" QualName="text"/>
+    <BackwardReference ClassID="ACCOUNT" ClassName="Счета" Qual="USER_OP" QualName="Создатель"/>
   </BackwardReferences>
 </Response>
 ```
@@ -493,10 +493,10 @@
 ### `BackwardReference`
 
 ```xml
-<BackwardReference ClassID="class-id" ClassName="text" Qual="text" QualName="text"/>
+<BackwardReference ClassID="ACCOUNT" ClassName="Счета" Qual="USER_OP" QualName="Создатель"/>
 ```
 
-Rust: [`responses::BackwardReference`](../../src/responses.rs). Обратная ссылка на экземпляр.
+Rust: [`responses::BackwardReference`](../../src/responses.rs). Описывает тип ссылающегося объекта и реквизит, через который он ссылается на запрошенный объект.
 
 ```rust
 pub struct BackwardReference {
@@ -511,12 +511,12 @@ pub struct BackwardReference {
 }
 ```
 
-| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
-| ------------ | -------- | -------- | :-------: | --------------------- |
-| `@ClassID`   | `string` | `String` | `0..1`    | Идентификатор класса. |
-| `@ClassName` | `string` | `String` | `0..1`    | Полное имя ТБП. |
-| `@Qual`      | `string` | `String` | `0..1`    | Квалификатор. |
-| `@QualName`  | `string` | `String` | `0..1`    | Имя квалификатора. |
+| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат                          |
+| ------------ | -------- | -------- | :-------: | -------------------------------------------- |
+| `@ClassID`   | `string` | `String` | `0..1`    | Короткое имя типа ссылающегося объекта.      |
+| `@ClassName` | `string` | `String` | `0..1`    | Полное имя типа ссылающегося объекта.        |
+| `@Qual`      | `string` | `String` | `0..1`    | Короткое имя реквизита, содержащего ссылку.  |
+| `@QualName`  | `string` | `String` | `0..1`    | Полное имя реквизита, содержащего ссылку.    |
 
 <a name="xml-classdefaultrequisiteget"></a>
 
