@@ -1,8 +1,9 @@
 use as2mca_api::{
   error::Error,
   requests::{
-    DateFilter, Filter, GroupColumn, GroupColumns, RoundFilter, SumColumn, SumColumns, UserFilter,
-    ViewDataGetCancelable, ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
+    DateFilter, Filter, GroupColumn, GroupColumns, RoundFilter, SumColumn, SumColumns, UserFilter, ViewDataCountGet,
+    ViewDataCountGetCancelable, ViewDataGet, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
+    ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
   },
   responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, StatisticsOnColumn, View},
 };
@@ -14,6 +15,22 @@ mod dual_backend;
 mod fixtures;
 
 use dual_backend::Backend;
+
+#[rstest]
+#[case::count_missing("<Response><Count/></Response>", None)]
+#[case::count_zero(r#"<Response><Count Value="0"/></Response>"#, Some(0))]
+#[case::cancelable_job(r#"<Response><CountCancelable Job="1" NextPingTimeout="1000"/></Response>"#, None)]
+#[case::cancelable_zero(r#"<Response><CountCancelable Value="0"/></Response>"#, Some(0))]
+fn count_response_distinguishes_missing_value_from_zero(#[case] xml: &str, #[case] expected: Option<i64>) {
+  use as2mca_api::responses::{Response, ResponseBody};
+
+  let value = match quick_xml::de::from_str::<Response>(xml).unwrap().body {
+    ResponseBody::Count(count) => count.value,
+    ResponseBody::CountCancelable(count) => count.value,
+    other => panic!("expected a count response, got {other:?}"),
+  };
+  assert_eq!(value, expected);
+}
 
 #[rstest]
 #[case("USER")]
@@ -60,33 +77,93 @@ async fn class_views_and_columns(#[case] class_id: &str) {
     .unwrap();
 }
 
+#[rstest]
+#[case::synchronous(false)]
+#[case::cancelable(true)]
 #[tokio::test]
-async fn user_view_rows() {
+async fn user_view_rows(#[case] cancelable: bool) {
   Backend::from_env()
     .await
-    .session_commands(&fixtures::user_view_data(), async |client, session| {
+    .session_commands(&fixtures::user_view_data(cancelable), async |client, session| {
       let views: Vec<View> = client.class_views_get(&session.session_id, "USER").await?;
       let view = views
         .iter()
         .find(|view| view.is_default)
         .or_else(|| views.first())
         .ok_or_else(|| Error::UnexpectedResponse {
-          expected: "a USER view for ViewDataGetCancelable".into(),
+          expected: "a USER view for row retrieval".into(),
           actual: "ClassViewsGet returned no USER views".into(),
         })?;
-      let rows: Vec<Row> = client
-        .view_data_get_cancelable(&ViewDataGetCancelable {
-          session_id: &session.session_id,
-          view_short_name: &view.short_name,
-          class_id: "USER",
-          ..Default::default()
-        })
-        .await?;
+      let rows: Vec<Row> = if cancelable {
+        client
+          .view_data_get_cancelable(&ViewDataGetCancelable {
+            session_id: &session.session_id,
+            view_short_name: &view.short_name,
+            class_id: "USER",
+            use_archive_view: Some(false),
+            ..Default::default()
+          })
+          .await?
+      } else {
+        client
+          .view_data_get(&ViewDataGet {
+            session_id: &session.session_id,
+            view_short_name: &view.short_name,
+            class_id: "USER",
+            use_archive_view: Some(false),
+            ..Default::default()
+          })
+          .await?
+      };
       for Row { row_item } in rows {
         for RowItem { column_name, value } in row_item {
           let _: (&str, &str) = (&column_name, &value);
         }
       }
+      Ok(())
+    })
+    .await
+    .unwrap();
+}
+
+#[rstest]
+#[case::synchronous(false)]
+#[case::cancelable(true)]
+#[tokio::test]
+async fn user_view_count(#[case] cancelable: bool) {
+  Backend::from_env()
+    .await
+    .session_commands(&fixtures::user_view_count(cancelable), async |client, session| {
+      let views = client.class_views_get(&session.session_id, "USER").await?;
+      let view = views
+        .iter()
+        .find(|view| view.is_default)
+        .or_else(|| views.first())
+        .ok_or_else(|| Error::UnexpectedResponse {
+          expected: "a USER view for row counting".into(),
+          actual: "ClassViewsGet returned no USER views".into(),
+        })?;
+      let _: Option<i64> = if cancelable {
+        client
+          .view_data_count_get_cancelable(&ViewDataCountGetCancelable {
+            session_id: &session.session_id,
+            view_short_name: &view.short_name,
+            class_id: "USER",
+            use_archive_view: Some(false),
+            ..Default::default()
+          })
+          .await?
+      } else {
+        client
+          .view_data_count_get(&ViewDataCountGet {
+            session_id: &session.session_id,
+            view_short_name: &view.short_name,
+            class_id: "USER",
+            use_archive_view: Some(false),
+            ..Default::default()
+          })
+          .await?
+      };
       Ok(())
     })
     .await

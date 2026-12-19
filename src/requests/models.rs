@@ -1,5 +1,91 @@
 //! Общие объявления клиентских и серверных XML-моделей.
 
+macro_rules! view_data_request {
+  ($mode:ident, $name:ident, $doc:literal, [$($attrs:tt)*], $($row_fields:tt)*) => {
+    request_struct! {
+      $mode;
+      #[doc = $doc]
+      $($attrs)*
+      borrowed []
+      pub struct $name<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID")]
+        pub session_id: text,
+        /// Короткое имя представления.
+        #[serde(rename = "@ViewShortName")]
+        pub view_short_name: text,
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID")]
+        pub class_id: text,
+        $($row_fields)*
+        /// Запрашивает архивное представление.
+        #[serde(
+          rename = "@UseArchiveView",
+          default,
+          skip_serializing_if = "Option::is_none",
+          deserialize_with = "string_as_option_bool::deserialize"
+        )]
+        pub use_archive_view: copy(Option<bool>),
+        /// Фильтр по коллекции.
+        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+        pub collection_filter: optional_nested(CollectionFilter),
+        /// Фильтр по классу.
+        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+        pub class_filter: optional_nested(ClassFilter),
+        /// Дополнительный фильтр.
+        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
+        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+        /// Фильтр по объекту.
+        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
+        pub object_filter: copy(Option<ObjectFilter>),
+        /// Пользовательский фильтр.
+        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
+        pub user_filter: optional_nested(UserFilter),
+      }
+    }
+  };
+}
+
+macro_rules! view_data_rows_request {
+  ($mode:ident, $name:ident, $doc:literal) => {
+    view_data_request! {
+      $mode, $name, $doc, [],
+      /// Подсказка для оптимизатора. Значение по умолчанию: `FIRST_ROWS`.
+      #[serde(rename = "@Hint")]
+      pub hint: text,
+      /// Разрешает миллисекунды в метках времени. По умолчанию включено.
+      #[serde(rename = "@AllowTimestampMilliseconds")]
+      pub allow_timestamp_milliseconds: copy(bool),
+      /// Максимальное число строк. Значение по умолчанию: 10.
+      #[serde(rename = "@RowsLimit", default, skip_serializing_if = "Option::is_none")]
+      pub rows_limit: copy(Option<i64>),
+      /// Сортировка по колонке (опционально, например, `"C_2 ASC"`).
+      #[serde(rename = "@OrderBy", default, skip_serializing_if = "Option::is_none")]
+      pub order_by: optional_text,
+    }
+
+    request_default!(
+      $mode,
+      $name,
+      Self {
+        session_id: Default::default(),
+        view_short_name: Default::default(),
+        class_id: Default::default(),
+        hint: request_default_text!($mode, "FIRST_ROWS"),
+        allow_timestamp_milliseconds: true,
+        rows_limit: Some(10),
+        order_by: None,
+        use_archive_view: None,
+        collection_filter: None,
+        class_filter: None,
+        additional_filter_bind: None,
+        object_filter: None,
+        user_filter: None,
+      }
+    );
+  };
+}
+
 macro_rules! view_data_sum_columns_request {
   ($mode:ident, $name:ident, $doc:literal) => {
     request_struct! {
@@ -986,101 +1072,19 @@ macro_rules! request_models {
 
     // Представления и данные
 
-    request_struct! {
-      $mode;
-      /// Запрос данных представления с возможностью отмены.
-      borrowed []
-      pub struct ViewDataGetCancelable<'a> {
-        /// Идентификатор сессии.
-        #[serde(rename = "@SessionID")]
-        pub session_id: text,
-        /// Короткое имя представления.
-        #[serde(rename = "@ViewShortName")]
-        pub view_short_name: text,
-        /// Идентификатор класса.
-        #[serde(rename = "@ClassID")]
-        pub class_id: text,
-        /// Подсказка для оптимизатора. Значение по умолчанию: `FIRST_ROWS`.
-        #[serde(rename = "@Hint")]
-        pub hint: text,
-        /// Разрешает миллисекунды в метках времени. По умолчанию включено.
-        #[serde(rename = "@AllowTimestampMilliseconds")]
-        pub allow_timestamp_milliseconds: copy(bool),
-        /// Максимальное число строк. Значение по умолчанию: 10.
-        #[serde(rename = "@RowsLimit", default, skip_serializing_if = "Option::is_none")]
-        pub rows_limit: copy(Option<i64>),
-        /// Сортировка по колонке (опционально, например, `"C_2 ASC"`).
-        #[serde(rename = "@OrderBy", default, skip_serializing_if = "Option::is_none")]
-        pub order_by: optional_text,
-        /// Фильтр по коллекции.
-        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
-        pub collection_filter: optional_nested(CollectionFilter),
-        /// Фильтр по классу.
-        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
-        pub class_filter: optional_nested(ClassFilter),
-        /// Дополнительный фильтр.
-        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
-        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
-        /// Фильтр по объекту.
-        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
-        pub object_filter: copy(Option<ObjectFilter>),
-        /// Пользовательский фильтр.
-        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
-        pub user_filter: optional_nested(UserFilter),
-      }
-    }
-
-    request_default!(
+    view_data_rows_request!($mode, ViewDataGet, "Запрос строк представления.");
+    view_data_rows_request!(
       $mode,
       ViewDataGetCancelable,
-      Self {
-        session_id: Default::default(),
-        view_short_name: Default::default(),
-        class_id: Default::default(),
-        hint: request_default_text!($mode, "FIRST_ROWS"),
-        allow_timestamp_milliseconds: true,
-        rows_limit: Some(10),
-        order_by: None,
-        collection_filter: None,
-        class_filter: None,
-        additional_filter_bind: None,
-        object_filter: None,
-        user_filter: None,
-      }
+      "Запрос строк представления с возможностью отмены."
     );
-
-    request_struct! {
-      $mode;
-      /// Запрос количества строк представления с возможностью отмены.
-      #[derive(Default)]
-      borrowed []
-      pub struct ViewDataCountGetCancelable<'a> {
-        /// Идентификатор сессии.
-        #[serde(rename = "@SessionID")]
-        pub session_id: text,
-        /// Короткое имя представления.
-        #[serde(rename = "@ViewShortName")]
-        pub view_short_name: text,
-        /// Идентификатор класса.
-        #[serde(rename = "@ClassID")]
-        pub class_id: text,
-        /// Фильтр по коллекции.
-        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
-        pub collection_filter: optional_nested(CollectionFilter),
-        /// Фильтр по классу.
-        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
-        pub class_filter: optional_nested(ClassFilter),
-        /// Дополнительный фильтр.
-        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
-        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
-        /// Фильтр по объекту.
-        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
-        pub object_filter: copy(Option<ObjectFilter>),
-        /// Пользовательский фильтр.
-        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
-        pub user_filter: optional_nested(UserFilter),
-      }
-    }
+    view_data_request!($mode, ViewDataCountGet, "Запрос количества строк представления.", [#[derive(Default)]],);
+    view_data_request!(
+      $mode,
+      ViewDataCountGetCancelable,
+      "Запрос количества строк представления с возможностью отмены.",
+      [#[derive(Default)]],
+    );
 
     request_struct! {
       $mode;
@@ -1537,7 +1541,9 @@ macro_rules! request_models {
         MethodValidate,
         MethodExecute,
         MethodEnd,
+        ViewDataGet,
         ViewDataGetCancelable,
+        ViewDataCountGet,
         ViewDataCountGetCancelable,
         ViewDataStatisticsOnColumnGet,
         ViewDataSumColumnsGet,

@@ -49,6 +49,7 @@ pub enum ResponseBody {
   StatesHistory(StatesHistory),
   ValuesHistory(ValuesHistory),
   ViewData(ViewData),
+  Count(Count),
   CountCancelable(CountCancelable),
   Transitions(Transitions),
   States(States),
@@ -934,7 +935,7 @@ pub(crate) enum ViewDataStatisticsResponseBody {
 }
 
 #[derive(Debug, Deserialize)]
-pub(crate) enum ViewDataSumResponseBody {
+pub(crate) enum ViewRowsResponseBody {
   Rows(ViewData),
   Error(Error),
   #[serde(other)]
@@ -942,22 +943,30 @@ pub(crate) enum ViewDataSumResponseBody {
 }
 
 #[cfg(test)]
-mod view_data_sum_tests {
-  use super::{ViewDataResponse, ViewDataSumResponseBody};
+mod view_rows_tests {
+  use super::{ViewDataResponse, ViewRowsResponseBody};
 
   #[test]
-  fn sum_columns_response_requires_response_envelope() {
+  fn rows_response_requires_response_envelope() {
     let xml = "<Unrelated><Rows/></Unrelated>";
-    assert!(quick_xml::de::from_str::<ViewDataResponse<ViewDataSumResponseBody>>(xml).is_err());
+    assert!(quick_xml::de::from_str::<ViewDataResponse<ViewRowsResponseBody>>(xml).is_err());
   }
 }
 
-/// Количество строк в представлении.
+/// Результат подсчёта строк представления.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Count {
+  /// Количество строк, если сервер прислал `Value`.
+  #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+  pub value: Option<i64>,
+}
+
+/// Результат отменяемого подсчёта строк представления.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CountCancelable {
-  /// Количество строк в представлении.
-  #[serde(rename = "@Value")]
-  pub value: i64,
+  /// Количество строк, если сервер прислал `Value`.
+  #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+  pub value: Option<i64>,
 }
 
 /// Статистика по колонке представления в строковом формате сервера.

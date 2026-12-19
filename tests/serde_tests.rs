@@ -164,6 +164,7 @@ fn test_se_de_view_data_get_cancelable() {
       class_id: "4",
       hint: "4",
       allow_timestamp_milliseconds: false,
+      use_archive_view: None,
       rows_limit: None,
       order_by: None,
       class_filter: None,

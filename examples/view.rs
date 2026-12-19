@@ -4,8 +4,7 @@
 
 use as2mca_api::client::Client;
 use as2mca_api::requests::{
-  GroupColumn, GroupColumns, SumColumn, SumColumns, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
-  ViewDataSumColumnsGetCancelable,
+  GroupColumn, GroupColumns, SumColumn, SumColumns, ViewDataGet, ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet,
 };
 use as2mca_api::responses::Session;
 
@@ -64,7 +63,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
   let rows = if let [class_id, view_short_name, sum_column, group_column] = args.as_slice() {
     client
-      .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable {
+      .view_data_sum_columns_get(&ViewDataSumColumnsGet {
         session_id: Some(session_id),
         class_id: Some(class_id),
         view_short_name: Some(view_short_name),
@@ -88,7 +87,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
       .await
   } else {
     client
-      .view_data_get_cancelable(&ViewDataGetCancelable {
+      .view_data_get(&ViewDataGet {
         session_id,
         view_short_name: "VW_CRIT_USER",
         class_id: "USER",

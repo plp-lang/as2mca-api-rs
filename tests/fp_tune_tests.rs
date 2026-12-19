@@ -342,8 +342,10 @@ async fn verify_object(client: &Client, session_id: &str, view: &View, object_id
     })
     .await
     .and_then(|count| {
-      if count < 0 {
-        return Err(missing("nonnegative row count", &count.to_string()));
+      if let Some(value) = count
+        && value < 0
+      {
+        return Err(missing("nonnegative row count", &value.to_string()));
       }
       Ok(count)
     });

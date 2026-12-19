@@ -15,9 +15,9 @@
 | [`ViewGet`](#xml-viewget) | ❌ | [`View`](#xml-view) | ⚠️ `View` | ❌ |
 | [`ViewCommentGet`](#xml-viewcommentget) | ❌ | [`Comment` (комментарий к представлению)](#xml-comment-комментарий-к-представлению) | ❌ | ❌ |
 | [`ViewDataGetCancelable`](#xml-viewdatagetcancelable) | ⚠️ `ViewDataGetCancelable` | [`ViewData`](#xml-viewdata) | ⚠️ `ViewData` | ⚠️ |
-| [`ViewDataGet`](#xml-viewdataget) | ❌ | [`Rows`](#xml-rows) | ❌ | ❌ |
+| [`ViewDataGet`](#xml-viewdataget) | ⚠️ `ViewDataGet` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
 | [`ViewDataCountGetCancelable`](#xml-viewdatacountgetcancelable) | ⚠️ `ViewDataCountGetCancelable` | [`CountCancelable`](#xml-countcancelable) | ⚠️ `CountCancelable` | ⚠️ |
-| [`ViewDataCountGet`](#xml-viewdatacountget) | ❌ | [`Count`](#xml-count) | ❌ | ❌ |
+| [`ViewDataCountGet`](#xml-viewdatacountget) | ⚠️ `ViewDataCountGet` | [`Count`](#xml-count) | ✅ `Count` | ⚠️ |
 | [`ViewDataCountJobPing`](#xml-viewdatacountjobping) | ❌ | [`CountCancelable`](#xml-countcancelable) | ⚠️ `CountCancelable` | ❌ |
 | [`ViewDataJobDelete`](#xml-viewdatajobdelete) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
 | [`ViewDataJobPing`](#xml-viewdatajobping) | ❌ | [`ViewData`](#xml-viewdata) | ⚠️ `ViewData` | ❌ |
@@ -427,7 +427,7 @@
 | `@RowsLimit`                  | `string`                                                    | `Option<i64>`                      | `0..1`    | Максимальное число строк. |
 | `@OrderBy`                    | `string`                                                    | `Option<&'a str>`                  | `0..1`    | Сортировка по колонке (опционально, например, `"C_2 ASC"`). |
 | `@ClassID`                    | `string`                                                    | `&'a str`                          | `0..1`    | Идентификатор класса.                                       |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                       | —                                  | `0..1`    | Запрашивает архивное представление.                         |
+| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                       | `Option<bool>`                     | `0..1`    | Запрашивает архивное представление.                         |
 | `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                       | `bool`                             | `0..1`    | Разрешает миллисекунды в метках времени. |
 
 **Успешный ответ**
@@ -461,6 +461,9 @@
 ### `ViewDataGet`
 
 Возвращает строки представления.
+
+В Rust `Client::view_data_get` возвращает `Vec<Row>`.
+Поля запроса и поддерживаемые фильтры совпадают с [`ViewDataGetCancelable`](#xml-viewdatagetcancelable).
 
 **Запрос**
 
@@ -506,33 +509,6 @@
 </Request>
 ```
 
-| XML                           | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| ----------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                  | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`            | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`                | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`                 | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`       | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`            | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`               | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`           | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                  | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`            | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`        | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`             | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`           | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`             | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`         | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`          | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object`   | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`              | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@Hint`                       | `string`                                                    | —        | `0..1`    |                                     |
-| `@RowsLimit`                  | `string`                                                    | —        | `0..1`    |                                     |
-| `@OrderBy`                    | `string`                                                    | —        | `0..1`    |                                     |
-| `@ClassID`                    | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                       | —        | `0..1`    |                                     |
-
 **Успешный ответ**
 
 ```xml
@@ -547,17 +523,16 @@
 
 Строки представления.
 
-| XML   | Тип XML           | Тип Rust | Кратность | Назначение / формат |
-| ----- | ----------------- | -------- | :-------: | ------------------- |
-| `Row` | [`Row`](#xml-row) | —        | `0..*`    |                     |
-
-Поля вложенных элементов: [`Rows`](#xml-rows).
+Поля ответа: [`Rows`](#xml-rows).
 
 Структура [запроса](#xml-viewdataget) и [ответа](#xml-rows).
 
 ### `ViewDataCountGetCancelable`
 
 Запускает отменяемый подсчёт строк.
+
+В Rust `Client::view_data_count_get_cancelable` возвращает `Option<i64>`.
+Если сервер прислал только номер задания, результат — `None`.
 
 **Запрос**
 
@@ -622,7 +597,7 @@
 | `ObjectsCheckFilter`        | контейнер                                                   | —                                  | `0..1`    |                                     |
 | `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —                                  | `0..*`    |                                     |
 | `@ViewShortName`            | `string`                                                    | `&'a str`                          | `0..1`    | Короткое имя представления.         |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —                                  | `0..1`    | Запрашивает архивное представление. |
+| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | `Option<bool>`                     | `0..1`    | Запрашивает архивное представление. |
 | `@ClassID`                  | `string`                                                    | `&'a str`                          | `0..1`    | Идентификатор класса.               |
 
 **Успешный ответ**
@@ -635,7 +610,7 @@
 
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
-| `@Value`           | `string` | `i64`    | `0..1`    | Число строк в представлении. |
+| `@Value`           | `string` | `Option<i64>` | `0..1` | Число строк в представлении. |
 | `@Job`             | `int`    | —        | `0..1`    |                                            |
 | `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
 
@@ -644,6 +619,9 @@
 ### `ViewDataCountGet`
 
 Возвращает число строк.
+
+В Rust `Client::view_data_count_get` возвращает `Option<i64>`: без `Value` результат — `None`.
+Поля запроса и поддерживаемые фильтры совпадают с [`ViewDataCountGetCancelable`](#xml-viewdatacountgetcancelable).
 
 **Запрос**
 
@@ -688,29 +666,6 @@
 </Request>
 ```
 
-| XML                         | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| --------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`          | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`              | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`               | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`     | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`          | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`             | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`         | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`            | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                  | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
-
 **Успешный ответ**
 
 ```xml
@@ -721,7 +676,7 @@
 
 | XML      | Тип XML  | Тип Rust | Кратность | Назначение / формат |
 | -------- | -------- | -------- | :-------: | ------------------- |
-| `@Value` | `string` | —        | `0..1`    |                     |
+| `@Value` | `string` | `Option<i64>` | `0..1` | Число строк в представлении. |
 
 Структура [запроса](#xml-viewdatacountget) и [ответа](#xml-count).
 
@@ -752,7 +707,7 @@
 
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
-| `@Value`           | `string` | `i64`    | `0..1`    |                                            |
+| `@Value`           | `string` | `Option<i64>` | `0..1` |                                            |
 | `@Job`             | `int`    | —        | `0..1`    |                                            |
 | `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
 
@@ -2109,7 +2064,7 @@ pub struct Columns {
 
 Запускает отменяемую выборку строк.
 
-Rust: [`requests::ViewDataGetCancelable`](../../src/requests.rs). Запрос данных представления.
+Rust: [`requests::ViewDataGetCancelable`](../../src/requests/models.rs). Запрос данных представления.
 
 ```rust
 pub struct ViewDataGetCancelable<'a> {
@@ -2127,6 +2082,13 @@ pub struct ViewDataGetCancelable<'a> {
   pub rows_limit: Option<i64>,
   #[serde(rename = "@OrderBy", default, skip_serializing_if = "Option::is_none")]
   pub order_by: Option<&'a str>,
+  #[serde(
+    rename = "@UseArchiveView",
+    default,
+    skip_serializing_if = "Option::is_none",
+    deserialize_with = "string_as_option_bool::deserialize"
+  )]
+  pub use_archive_view: Option<bool>,
   #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
   pub collection_filter: Option<CollectionFilter<'a>>,
   #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
@@ -2141,6 +2103,7 @@ pub struct ViewDataGetCancelable<'a> {
 ```
 
 `Default` задаёт `Hint="FIRST_ROWS"`, `RowsLimit="10"` и разрешает миллисекунды в метках времени.
+При `use_archive_view: None` атрибут `UseArchiveView` не передаётся.
 
 | XML                           | Тип XML                                                     | Тип Rust                           | Кратность | Назначение / формат                                         |
 | ----------------------------- | ----------------------------------------------------------- | ---------------------------------- | :-------: | ----------------------------------------------------------- |
@@ -2166,7 +2129,7 @@ pub struct ViewDataGetCancelable<'a> {
 | `@RowsLimit`                  | `string`                                                    | `Option<i64>`                      | `0..1`    | Максимальное число строк. |
 | `@OrderBy`                    | `string`                                                    | `Option<&'a str>`                  | `0..1`    | Сортировка по колонке (опционально, например, `"C_2 ASC"`). |
 | `@ClassID`                    | `string`                                                    | `&'a str`                          | `0..1`    | Идентификатор класса.                                       |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                       | —                                  | `0..1`    | Запрашивает архивное представление.                         |
+| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                       | `Option<bool>`                     | `0..1`    | Запрашивает архивное представление.                         |
 | `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                       | `bool`                             | `0..1`    | Разрешает миллисекунды в метках времени. |
 
 <a name="xml-viewdata"></a>
@@ -2228,34 +2191,8 @@ pub struct ViewData {
 
 Возвращает строки представления.
 
-Отдельного типа в библиотеке нет.
-
-| XML                           | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| ----------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                  | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`            | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`                | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`                 | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`       | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`            | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`               | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`           | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                  | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`            | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`        | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`             | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`           | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`             | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`         | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`          | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object`   | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`              | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@Hint`                       | `string`                                                    | —        | `0..1`    |                                     |
-| `@RowsLimit`                  | `string`                                                    | —        | `0..1`    |                                     |
-| `@OrderBy`                    | `string`                                                    | —        | `0..1`    |                                     |
-| `@ClassID`                    | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
-| `@UseArchiveView`             | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@AllowTimestampMilliseconds` | `boolean` (формат зависит от сервера)                       | —        | `0..1`    |                                     |
+Rust: [`requests::ViewDataGet`](../../src/requests/models.rs).
+Поля и значения по умолчанию совпадают с [`ViewDataGetCancelable`](#xml-viewdatagetcancelable).
 
 <a name="xml-viewdatacountgetcancelable"></a>
 
@@ -2287,7 +2224,8 @@ pub struct ViewData {
 
 Запускает отменяемый подсчёт строк.
 
-Rust: [`requests::ViewDataCountGetCancelable`](../../src/requests.rs). Запрос на кол-во данных представления с возможностью отмены.
+Rust: [`requests::ViewDataCountGetCancelable`](../../src/requests/models.rs). Запрос количества строк с возможностью отмены.
+При `use_archive_view: None` атрибут `UseArchiveView` не передаётся.
 
 ```rust
 pub struct ViewDataCountGetCancelable<'a> {
@@ -2297,6 +2235,13 @@ pub struct ViewDataCountGetCancelable<'a> {
   pub view_short_name: &'a str,
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
+  #[serde(
+    rename = "@UseArchiveView",
+    default,
+    skip_serializing_if = "Option::is_none",
+    deserialize_with = "string_as_option_bool::deserialize"
+  )]
+  pub use_archive_view: Option<bool>,
   #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
   pub collection_filter: Option<CollectionFilter<'a>>,
   #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
@@ -2330,7 +2275,7 @@ pub struct ViewDataCountGetCancelable<'a> {
 | `ObjectsCheckFilter`        | контейнер                                                   | —                                  | `0..1`    |                                     |
 | `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —                                  | `0..*`    |                                     |
 | `@ViewShortName`            | `string`                                                    | `&'a str`                          | `0..1`    | Короткое имя представления.         |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —                                  | `0..1`    | Запрашивает архивное представление. |
+| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | `Option<bool>`                     | `0..1`    | Запрашивает архивное представление. |
 | `@ClassID`                  | `string`                                                    | `&'a str`                          | `0..1`    | Идентификатор класса.               |
 
 <a name="xml-countcancelable"></a>
@@ -2345,16 +2290,16 @@ Rust: [`responses::CountCancelable`](../../src/responses.rs). Количеств
 
 ```rust
 pub struct CountCancelable {
-  #[serde(rename = "@Value")]
-  pub value: i64,
+  #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
+  pub value: Option<i64>,
 }
 ```
 
-Разбирается готовое число `Value`. Если сервер вернул только `Job` и `NextPingTimeout`, десериализация завершается ошибкой.
+Если `Value` отсутствует, возвращается `None`. `Job` и `NextPingTimeout` игнорируются.
 
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
-| `@Value`           | `string` | `i64`    | `0..1`    | Число строк в представлении. |
+| `@Value`           | `string` | `Option<i64>` | `0..1` | Число строк в представлении. |
 | `@Job`             | `int`    | —        | `0..1`    |                                            |
 | `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
 
@@ -2388,30 +2333,8 @@ pub struct CountCancelable {
 
 Возвращает число строк.
 
-Отдельного типа в библиотеке нет.
-
-| XML                         | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| --------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`          | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`              | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`               | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`     | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`          | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`             | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`         | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`            | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                  | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
+Rust: [`requests::ViewDataCountGet`](../../src/requests/models.rs).
+Поля совпадают с [`ViewDataCountGetCancelable`](#xml-viewdatacountgetcancelable).
 
 <a name="xml-viewdatacountjobping"></a>
 
@@ -2438,11 +2361,11 @@ pub struct CountCancelable {
 <Count Value="text"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`responses::Count`](../../src/responses.rs).
 
 | XML      | Тип XML  | Тип Rust | Кратность | Назначение / формат |
 | -------- | -------- | -------- | :-------: | ------------------- |
-| `@Value` | `string` | —        | `0..1`    |                     |
+| `@Value` | `string` | `Option<i64>` | `0..1` | Число строк в представлении. |
 
 <a name="xml-filter-фильтр-данных-представления"></a>
 
@@ -2559,8 +2482,8 @@ pub enum Filter<'a> {
 </Rows>
 ```
 
-`Client::view_data_sum_columns_get` и `Client::view_data_sum_columns_get_cancelable`
-возвращают содержимое этого элемента как `Vec<Row>`.
+`Client::view_data_get`, `Client::view_data_sum_columns_get` и
+`Client::view_data_sum_columns_get_cancelable` возвращают содержимое этого элемента как `Vec<Row>`.
 
 | XML   | Тип XML           | Тип Rust   | Кратность | Назначение / формат |
 | ----- | ----------------- | ---------- | :-------: | ------------------- |

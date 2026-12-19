@@ -21,14 +21,14 @@ use crate::{
     SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet, SystemInfoGet, SystemLimitGet,
     SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet, SystemSettingGet, SystemSettingsGet,
     SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet, UserProfilePropertyGet, ViewColumnsGet,
-    ViewDataCountGetCancelable, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet,
-    ViewDataSumColumnsGetCancelable, XML_HEADER,
+    ViewDataCountGet, ViewDataCountGetCancelable, ViewDataGet, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
+    ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable, XML_HEADER,
   },
   responses::{
     BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, LobResponse, LobResponseBody, Method,
     MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row,
     Session, Setting, State, StatesHistoryItem, StatisticsOnColumn, SystemContextInfo, Transition, User, UserContent,
-    Validate, ValuesHistoryItem, View, ViewDataResponse, ViewDataStatisticsResponseBody, ViewDataSumResponseBody,
+    Validate, ValuesHistoryItem, View, ViewDataResponse, ViewDataStatisticsResponseBody, ViewRowsResponseBody,
   },
 };
 
@@ -1639,6 +1639,15 @@ impl Client {
   // Представления и данные
   //====================================================================================================================
 
+  /// Возвращает строки представления.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_get"))]
+  pub async fn view_data_get(&self, req: &ViewDataGet<'_>) -> Result<Vec<Row>> {
+    self.view_rows_api(req).await
+  }
+
   /// Получает данные представления (табличные данные) с возможностью отмены.
   ///
   /// # Arguments
@@ -1661,18 +1670,34 @@ impl Client {
     }
   }
 
-  /// Получает кол-во данных представления (табличные данные). с возможностью отмены.
+  /// Возвращает число строк представления или `None`, если сервер не прислал `Value`.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_count_get"))]
+  pub async fn view_data_count_get(&self, req: &ViewDataCountGet<'_>) -> Result<Option<i64>> {
+    let body = self.api(req).await?;
+    match body {
+      ResponseBody::Count(count) => Ok(count.value),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "Count".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  /// Запрашивает число строк представления с возможностью отмены.
   ///
   /// # Arguments
   /// * `req` – структура [`ViewDataCountGetCancelable`] с параметрами фильтрации.
   ///
   /// # Returns
-  /// Кол-во строк.
+  /// Число строк или `None`, если сервер не прислал `Value`, например, когда задание ещё выполняется.
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
   #[instrument(skip(self), err, fields(method = "view_data_count_get_cancelable"))]
-  pub async fn view_data_count_get_cancelable(&self, req: &ViewDataCountGetCancelable<'_>) -> Result<i64> {
+  pub async fn view_data_count_get_cancelable(&self, req: &ViewDataCountGetCancelable<'_>) -> Result<Option<i64>> {
     let body = self.api(req).await?;
     match body {
       ResponseBody::CountCancelable(data) => Ok(data.value),
@@ -1713,7 +1738,7 @@ impl Client {
   /// Возвращает ошибку транспорта, протокола или приложения.
   #[instrument(skip(self), err, fields(method = "view_data_sum_columns_get"))]
   pub async fn view_data_sum_columns_get(&self, req: &ViewDataSumColumnsGet<'_>) -> Result<Vec<Row>> {
-    self.view_data_sum_api(req).await
+    self.view_rows_api(req).await
   }
 
   /// Возвращает строки с суммами по колонкам представления.
@@ -1725,7 +1750,7 @@ impl Client {
     &self,
     req: &ViewDataSumColumnsGetCancelable<'_>,
   ) -> Result<Vec<Row>> {
-    self.view_data_sum_api(req).await
+    self.view_rows_api(req).await
   }
 
   /// Возвращает список колонок для указанного представления.
@@ -1964,15 +1989,15 @@ impl Client {
       .await
   }
 
-  async fn view_data_sum_api<T: serde::Serialize + Sync>(&self, body: &T) -> Result<Vec<Row>> {
+  async fn view_rows_api<T: serde::Serialize + Sync>(&self, body: &T) -> Result<Vec<Row>> {
     let body = self
       .api_with(body, |ViewDataResponse::Response { body }| match body {
-        ViewDataSumResponseBody::Error(err) => Err(err),
+        ViewRowsResponseBody::Error(err) => Err(err),
         body => Ok(body),
       })
       .await?;
     match body {
-      ViewDataSumResponseBody::Rows(rows) => Ok(rows.row),
+      ViewRowsResponseBody::Rows(rows) => Ok(rows.row),
       _ => Err(Error::UnexpectedResponse {
         expected: "Rows".to_string(),
         actual: format!("{body:?}"),

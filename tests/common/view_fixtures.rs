@@ -39,19 +39,54 @@ fn populated_columns_retain_optional_flags() {
   assert_eq!(column.target_class_id, None);
 }
 
-pub const fn user_view_data() -> [Command<'static>; 2] {
+pub const fn user_view_data(cancelable: bool) -> [Command<'static>; 2] {
+  let (command, response) = if cancelable {
+    (
+      "ViewDataGetCancelable",
+      r#"<Response><ViewData><Row><RowItem ColumnName="C_1" Value="Example user"/></Row></ViewData></Response>"#,
+    )
+  } else {
+    (
+      "ViewDataGet",
+      r#"<Response><Rows><Row><RowItem ColumnName="C_1" Value="Example user"/></Row></Rows></Response>"#,
+    )
+  };
   [
     Command::new("ClassViewsGet", &[("ClassID", "USER")], VIEWS),
     Command::new(
-      "ViewDataGetCancelable",
+      command,
       &[
         ("ViewShortName", "VW_LIST"),
         ("ClassID", "USER"),
         ("Hint", "FIRST_ROWS"),
         ("AllowTimestampMilliseconds", "true"),
         ("RowsLimit", "10"),
+        ("UseArchiveView", "false"),
       ],
-      r#"<Response><ViewData><Row><RowItem ColumnName="C_1" Value="Example user"/></Row></ViewData></Response>"#,
+      response,
+    ),
+  ]
+}
+
+pub const fn user_view_count(cancelable: bool) -> [Command<'static>; 2] {
+  let (command, response) = if cancelable {
+    (
+      "ViewDataCountGetCancelable",
+      r#"<Response><CountCancelable Job="1" NextPingTimeout="1000"/></Response>"#,
+    )
+  } else {
+    ("ViewDataCountGet", r#"<Response><Count Value="1"/></Response>"#)
+  };
+  [
+    Command::new("ClassViewsGet", &[("ClassID", "USER")], VIEWS),
+    Command::new(
+      command,
+      &[
+        ("ViewShortName", "VW_LIST"),
+        ("ClassID", "USER"),
+        ("UseArchiveView", "false"),
+      ],
+      response,
     ),
   ]
 }
