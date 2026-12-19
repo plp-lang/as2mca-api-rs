@@ -87,6 +87,15 @@ pub async fn column_statistics_bad_session() -> (MockServer, Client) {
   .await
 }
 
+pub async fn cancelable_sum_with_rows_response() -> (MockServer, Client) {
+  api_fault(
+    "ViewDataSumColumnsGetCancelable",
+    &[("SessionID", INACTIVE_SESSION_ID)],
+    xml_response("<Response><Rows/></Response>"),
+  )
+  .await
+}
+
 pub async fn blob_load(response: &str) -> (MockServer, Client) {
   api_fault(
     "BLOBLoad",

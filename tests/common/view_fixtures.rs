@@ -51,6 +51,10 @@ pub const fn user_view_data(cancelable: bool) -> [Command<'static>; 2] {
       r#"<Response><Rows><Row><RowItem ColumnName="C_1" Value="Example user"/></Row></Rows></Response>"#,
     )
   };
+  user_view_data_response(command, response)
+}
+
+const fn user_view_data_response(command: &'static str, response: &'static str) -> [Command<'static>; 2] {
   [
     Command::new("ClassViewsGet", &[("ClassID", "USER")], VIEWS),
     Command::new(
@@ -87,6 +91,58 @@ pub const fn user_view_count(cancelable: bool) -> [Command<'static>; 2] {
         ("UseArchiveView", "false"),
       ],
       response,
+    ),
+  ]
+}
+
+pub const fn user_view_job(delete: bool) -> [Command<'static>; 3] {
+  let [views, start] = user_view_data_response(
+    "ViewDataGetCancelable",
+    r#"<Response><ViewData Job="1" NextPingTimeout="1"/></Response>"#,
+  );
+  let follow_up = if delete {
+    Command::new("ViewDataJobDelete", &[("Job", "1")], crate::dual_backend::DONE_RESPONSE)
+  } else {
+    Command::new(
+      "ViewDataJobPing",
+      &[("Job", "1")],
+      r#"<Response><ViewData><Row><RowItem ColumnName="C_1" Value="User"/></Row></ViewData></Response>"#,
+    )
+  };
+  [views, start, follow_up]
+}
+
+pub fn user_view_count_contract(cancelable: bool) -> Vec<Command<'static>> {
+  let mut commands = Vec::from(user_view_count(cancelable));
+  if cancelable {
+    commands.push(Command::new(
+      "ViewDataCountJobPing",
+      &[("Job", "1")],
+      r#"<Response><CountCancelable Value="0"/></Response>"#,
+    ));
+  }
+  commands
+}
+
+pub const fn column_statistics_job() -> [Command<'static>; 5] {
+  let [views, first_columns, second_columns, _] = column_statistics(false);
+  [
+    views,
+    first_columns,
+    second_columns,
+    Command::new(
+      "ViewDataStatisticsOnColumnGetCancelable",
+      &[
+        ("ViewShortName", "VW_ALTERNATE"),
+        ("ClassID", "DOCUMENT"),
+        ("ColumnName", "C_1"),
+      ],
+      r#"<Response><StatisticsOnColumnCancelable Job="1" NextPingTimeout="1"/></Response>"#,
+    ),
+    Command::new(
+      "ViewDataStatisticsOnColumnJobPing",
+      &[("Job", "1")],
+      r#"<Response><StatisticsOnColumnCancelable Average="5" Minimum="1" Maximum="9" Sum="10" Count="2"/></Response>"#,
     ),
   ]
 }
@@ -186,9 +242,11 @@ pub const fn column_statistics(filtered: bool) -> [Command<'static>; 4] {
   [views, first_columns, second_columns, command]
 }
 
-pub const fn sum_columns(command: &'static str) -> [Command<'static>; 4] {
+pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 4] {
   const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="C_2" Value="2026-01-01"/>
     <RowItem ColumnName="TOTAL" Value="10.50"/></Row></Rows></Response>"#;
+  const VIEW_DATA: &str = r#"<Response><ViewData><Row><RowItem ColumnName="C_2" Value="2026-01-01"/>
+    <RowItem ColumnName="TOTAL" Value="10.50"/></Row></ViewData></Response>"#;
   let [views, first_columns, second_columns, _] = document_view_data_with_filters();
   [
     views,
@@ -203,7 +261,12 @@ pub const fn sum_columns(command: &'static str) -> [Command<'static>; 4] {
         ("UseArchiveView", "false"),
         ("AllowTimestampMilliseconds", "true"),
       ],
-      ROWS,
+      match response {
+        "Rows" => ROWS,
+        "ViewData" => VIEW_DATA,
+        "pending" => r#"<Response><ViewData Job="1" NextPingTimeout="1"/></Response>"#,
+        _ => unreachable!("unexpected sum response fixture"),
+      },
     )
     .with_children(
       r#"<SumColumns><SumColumn NameInView="C_1" NameInSelect="TOTAL" Precision="2"/></SumColumns>

@@ -2,11 +2,14 @@
 //! `cargo run --example view -- <class_id> <view_short_name> <sum_column> <group_column>` — суммы по группам.
 //! `cargo run --example view -- stats <class_id> <view_short_name> <column_name>` — статистика по колонке.
 
+use std::time::Duration;
+
 use as2mca_api::client::Client;
 use as2mca_api::requests::{
-  GroupColumn, GroupColumns, SumColumn, SumColumns, ViewDataGet, ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGet,
+  GroupColumn, GroupColumns, SumColumn, SumColumns, ViewDataGet, ViewDataStatisticsOnColumnGetCancelable,
+  ViewDataSumColumnsGet,
 };
-use as2mca_api::responses::Session;
+use as2mca_api::responses::{Session, StatisticsOnColumnCancelable};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -35,17 +38,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   if let [mode, class_id, view_short_name, column_name] = args.as_slice()
     && mode == "stats"
   {
-    let statistics = client
-      .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
-        session_id: Some(session_id),
-        class_id: Some(class_id),
-        view_short_name: Some(view_short_name),
-        column_name: Some(column_name),
-        ..Default::default()
-      })
-      .await;
+    let statistics = tokio::time::timeout(
+      Duration::from_secs(30),
+      column_statistics(&client, session_id, class_id, view_short_name, column_name),
+    )
+    .await;
     let disconnect = client.session_deinit(session_id).await;
-    let statistics = statistics?;
+    let statistics = statistics??;
     disconnect?;
     for (name, value) in [
       ("Average", statistics.average),
@@ -109,4 +108,41 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   }
 
   Ok(())
+}
+
+async fn column_statistics(
+  client: &Client,
+  session_id: &str,
+  class_id: &str,
+  view_short_name: &str,
+  column_name: &str,
+) -> as2mca_api::error::Result<StatisticsOnColumnCancelable> {
+  let mut statistics = client
+    .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
+      session_id: Some(session_id),
+      class_id: Some(class_id),
+      view_short_name: Some(view_short_name),
+      column_name: Some(column_name),
+      ..Default::default()
+    })
+    .await?;
+  while let Some(job) = statistics.job
+    && [
+      &statistics.average,
+      &statistics.minimum,
+      &statistics.maximum,
+      &statistics.sum,
+      &statistics.count,
+    ]
+    .into_iter()
+    .all(Option::is_none)
+  {
+    let wait = statistics
+      .next_ping_timeout
+      .and_then(|millis| u64::try_from(millis).ok())
+      .unwrap_or(1000);
+    tokio::time::sleep(Duration::from_millis(wait)).await;
+    statistics = client.view_data_statistics_on_column_job_ping(session_id, job).await?;
+  }
+  Ok(statistics)
 }

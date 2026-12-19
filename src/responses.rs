@@ -51,6 +51,7 @@ pub enum ResponseBody {
   ViewData(ViewData),
   Count(Count),
   CountCancelable(CountCancelable),
+  StatisticsOnColumnCancelable(StatisticsOnColumnCancelable),
   Transitions(Transitions),
   States(States),
   Columns(Columns),
@@ -913,6 +914,12 @@ pub struct MethodFrame {
 /// Данные представления.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewData {
+  /// Идентификатор задания, если сервер его вернул.
+  #[serde(rename = "@Job", default, skip_serializing_if = "Option::is_none")]
+  pub job: Option<i32>,
+  /// Интервал до следующего опроса в миллисекундах.
+  #[serde(rename = "@NextPingTimeout", default, skip_serializing_if = "Option::is_none")]
+  pub next_ping_timeout: Option<i32>,
   /// Строки данных. Список пуст, если сервер не вернул ни одной строки.
   #[serde(default, rename = "$value")]
   pub row: Vec<Row>,
@@ -967,6 +974,12 @@ pub struct CountCancelable {
   /// Количество строк, если сервер прислал `Value`.
   #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
   pub value: Option<i64>,
+  /// Идентификатор задания, если сервер его вернул.
+  #[serde(rename = "@Job", default, skip_serializing_if = "Option::is_none")]
+  pub job: Option<i32>,
+  /// Интервал до следующего опроса в миллисекундах.
+  #[serde(rename = "@NextPingTimeout", default, skip_serializing_if = "Option::is_none")]
+  pub next_ping_timeout: Option<i32>,
 }
 
 /// Статистика по колонке представления в строковом формате сервера.
@@ -987,6 +1000,32 @@ pub struct StatisticsOnColumn {
   /// Количество значений.
   #[serde(rename = "@Count", default, skip_serializing_if = "Option::is_none")]
   pub count: Option<String>,
+}
+
+/// Результат отменяемого расчёта статистики по колонке.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatisticsOnColumnCancelable {
+  /// Среднее значение.
+  #[serde(rename = "@Average", default, skip_serializing_if = "Option::is_none")]
+  pub average: Option<String>,
+  /// Минимальное значение.
+  #[serde(rename = "@Minimum", default, skip_serializing_if = "Option::is_none")]
+  pub minimum: Option<String>,
+  /// Максимальное значение.
+  #[serde(rename = "@Maximum", default, skip_serializing_if = "Option::is_none")]
+  pub maximum: Option<String>,
+  /// Сумма значений.
+  #[serde(rename = "@Sum", default, skip_serializing_if = "Option::is_none")]
+  pub sum: Option<String>,
+  /// Количество значений.
+  #[serde(rename = "@Count", default, skip_serializing_if = "Option::is_none")]
+  pub count: Option<String>,
+  /// Идентификатор задания, если сервер его вернул.
+  #[serde(rename = "@Job", default, skip_serializing_if = "Option::is_none")]
+  pub job: Option<i32>,
+  /// Интервал до следующего опроса в миллисекундах.
+  #[serde(rename = "@NextPingTimeout", default, skip_serializing_if = "Option::is_none")]
+  pub next_ping_timeout: Option<i32>,
 }
 
 /// Строка данных представления.

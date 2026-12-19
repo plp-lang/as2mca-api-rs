@@ -211,7 +211,8 @@ async fn confirm_owned_object(
       rows_limit: Some(2),
       ..Default::default()
     })
-    .await?;
+    .await?
+    .row;
   if owned_object_id(&rows, code)? != object_id {
     return Err(missing(
       "row ID matching the create method result",
@@ -241,7 +242,8 @@ async fn reconcile_created_id(client: &Client, session_id: &str, view: &View, co
       }),
       ..Default::default()
     })
-    .await?;
+    .await?
+    .row;
   owned_object_id(&rows, code)
 }
 
@@ -342,7 +344,7 @@ async fn verify_object(client: &Client, session_id: &str, view: &View, object_id
     })
     .await
     .and_then(|count| {
-      if let Some(value) = count
+      if let Some(value) = count.value
         && value < 0
       {
         return Err(missing("nonnegative row count", &value.to_string()));
@@ -383,7 +385,8 @@ async fn verify_collection(
       collection_filter: Some(CollectionFilter { collection_id }),
       ..Default::default()
     })
-    .await?;
+    .await?
+    .row;
   for row in &values {
     let _: &str = row_cell(row, "C_1")?;
   }

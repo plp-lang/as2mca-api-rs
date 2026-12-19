@@ -3,7 +3,7 @@ use as2mca_api::{
   requests::{
     DateFilter, Filter, GroupColumn, GroupColumns, RoundFilter, SumColumn, SumColumns, UserFilter, ViewDataCountGet,
     ViewDataCountGetCancelable, ViewDataGet, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
-    ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
+    ViewDataStatisticsOnColumnGetCancelable, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
   },
   responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, StatisticsOnColumn, View},
 };
@@ -15,6 +15,13 @@ mod dual_backend;
 mod fixtures;
 
 use dual_backend::Backend;
+
+#[test]
+fn job_request_accepts_an_omitted_session_id() {
+  let request =
+    quick_xml::de::from_str::<as2mca_api::requests::owned::ViewDataJobPing>(r#"<ViewDataJobPing Job="1"/>"#);
+  assert!(request.is_ok(), "{request:?}");
+}
 
 #[rstest]
 #[case::count_missing("<Response><Count/></Response>", None)]
@@ -30,6 +37,28 @@ fn count_response_distinguishes_missing_value_from_zero(#[case] xml: &str, #[cas
     other => panic!("expected a count response, got {other:?}"),
   };
   assert_eq!(value, expected);
+}
+
+#[rstest]
+#[case::rows("ViewData")]
+#[case::count("CountCancelable")]
+#[case::statistics("StatisticsOnColumnCancelable")]
+fn job_attributes_are_optional_and_typed(#[case] element: &str) {
+  use as2mca_api::responses::{Response, ResponseBody};
+
+  for (attributes, expected) in [
+    ("", (None, None)),
+    (r#" Job="1" NextPingTimeout="0""#, (Some(1), Some(0))),
+  ] {
+    let xml = format!("<Response><{element}{attributes}/></Response>");
+    let actual = match quick_xml::de::from_str::<Response>(&xml).unwrap().body {
+      ResponseBody::ViewData(data) => (data.job, data.next_ping_timeout),
+      ResponseBody::CountCancelable(data) => (data.job, data.next_ping_timeout),
+      ResponseBody::StatisticsOnColumnCancelable(data) => (data.job, data.next_ping_timeout),
+      other => panic!("expected a cancelable response, got {other:?}"),
+    };
+    assert_eq!(actual, expected);
+  }
 }
 
 #[rstest]
@@ -104,6 +133,7 @@ async fn user_view_rows(#[case] cancelable: bool) {
             ..Default::default()
           })
           .await?
+          .row
       } else {
         client
           .view_data_get(&ViewDataGet {
@@ -133,39 +163,48 @@ async fn user_view_rows(#[case] cancelable: bool) {
 async fn user_view_count(#[case] cancelable: bool) {
   Backend::from_env()
     .await
-    .session_commands(&fixtures::user_view_count(cancelable), async |client, session| {
-      let views = client.class_views_get(&session.session_id, "USER").await?;
-      let view = views
-        .iter()
-        .find(|view| view.is_default)
-        .or_else(|| views.first())
-        .ok_or_else(|| Error::UnexpectedResponse {
-          expected: "a USER view for row counting".into(),
-          actual: "ClassViewsGet returned no USER views".into(),
-        })?;
-      let _: Option<i64> = if cancelable {
-        client
-          .view_data_count_get_cancelable(&ViewDataCountGetCancelable {
-            session_id: &session.session_id,
-            view_short_name: &view.short_name,
-            class_id: "USER",
-            use_archive_view: Some(false),
-            ..Default::default()
-          })
-          .await?
-      } else {
-        client
-          .view_data_count_get(&ViewDataCountGet {
-            session_id: &session.session_id,
-            view_short_name: &view.short_name,
-            class_id: "USER",
-            use_archive_view: Some(false),
-            ..Default::default()
-          })
-          .await?
-      };
-      Ok(())
-    })
+    .session_commands(
+      &fixtures::user_view_count_contract(cancelable),
+      async |client, session| {
+        let views = client.class_views_get(&session.session_id, "USER").await?;
+        let view = views
+          .iter()
+          .find(|view| view.is_default)
+          .or_else(|| views.first())
+          .ok_or_else(|| Error::UnexpectedResponse {
+            expected: "a USER view for row counting".into(),
+            actual: "ClassViewsGet returned no USER views".into(),
+          })?;
+        let _: Option<i64> = if cancelable {
+          let mut count = client
+            .view_data_count_get_cancelable(&ViewDataCountGetCancelable {
+              session_id: &session.session_id,
+              view_short_name: &view.short_name,
+              class_id: "USER",
+              use_archive_view: Some(false),
+              ..Default::default()
+            })
+            .await?;
+          let _: Option<i32> = count.next_ping_timeout;
+          if let Some(job) = count.job {
+            count = client.view_data_count_job_ping(&session.session_id, job).await?;
+            assert!(count.value.is_some() || count.job.is_some());
+          }
+          count.value
+        } else {
+          client
+            .view_data_count_get(&ViewDataCountGet {
+              session_id: &session.session_id,
+              view_short_name: &view.short_name,
+              class_id: "USER",
+              use_archive_view: Some(false),
+              ..Default::default()
+            })
+            .await?
+        };
+        Ok(())
+      },
+    )
     .await
     .unwrap();
 }
@@ -213,7 +252,8 @@ async fn document_view_rows_with_round_and_date_filters() {
             }),
             ..Default::default()
           })
-          .await?;
+          .await?
+          .row;
         for Row { row_item } in rows {
           for RowItem { column_name, value } in row_item {
             let _: (&str, &str) = (&column_name, &value);
@@ -223,6 +263,85 @@ async fn document_view_rows_with_round_and_date_filters() {
       }
       Err(Error::UnexpectedResponse {
         expected: "a DOCUMENT view with numeric and date column aliases".into(),
+        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
+      })
+    })
+    .await
+    .unwrap();
+}
+
+#[rstest]
+#[case::ping(false)]
+#[case::delete(true)]
+#[tokio::test]
+async fn view_data_job_uses_the_returned_job_id(#[case] delete: bool) {
+  Backend::from_env()
+    .await
+    .session_commands(&fixtures::user_view_job(delete), async |client, session| {
+      let session_id = &session.session_id;
+      let views = client.class_views_get(session_id, "USER").await?;
+      let view = views
+        .iter()
+        .find(|view| view.is_default)
+        .or_else(|| views.first())
+        .unwrap();
+      let data = client
+        .view_data_get_cancelable(&ViewDataGetCancelable {
+          session_id,
+          view_short_name: &view.short_name,
+          class_id: "USER",
+          use_archive_view: Some(false),
+          ..Default::default()
+        })
+        .await?;
+      let _: Option<i32> = data.next_ping_timeout;
+      if let Some(job) = data.job {
+        if delete {
+          client.view_data_job_delete(session_id, job).await?;
+        } else {
+          let data = client.view_data_job_ping(session_id, job).await?;
+          let _: Option<i32> = data.next_ping_timeout;
+          assert!(data.job.is_some() || !data.row.is_empty());
+        }
+      }
+      Ok(())
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn cancelable_column_statistics_uses_the_returned_job_id() {
+  Backend::from_env()
+    .await
+    .session_commands(&fixtures::column_statistics_job(), async |client, session| {
+      let session_id = &session.session_id;
+      for view in client.class_views_get(session_id, "DOCUMENT").await? {
+        let columns = client.view_columns_get(session_id, view.id).await?;
+        let Some(column) = columns
+          .iter()
+          .find(|column| column.base == ColumnBase::Number && !column.alias.is_empty())
+        else {
+          continue;
+        };
+        let mut stats = client
+          .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
+            session_id: Some(session_id),
+            class_id: Some("DOCUMENT"),
+            view_short_name: Some(&view.short_name),
+            column_name: Some(&column.alias),
+            ..Default::default()
+          })
+          .await?;
+        let _: Option<i32> = stats.next_ping_timeout;
+        if let Some(job) = stats.job {
+          stats = client.view_data_statistics_on_column_job_ping(session_id, job).await?;
+        }
+        let _: [Option<String>; 5] = [stats.average, stats.minimum, stats.maximum, stats.sum, stats.count];
+        return Ok(());
+      }
+      Err(Error::UnexpectedResponse {
+        expected: "a DOCUMENT view with a numeric column alias".into(),
         actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
       })
     })
@@ -286,11 +405,12 @@ async fn statistics_on_column_returns_optional_text_attributes(#[case] filtered:
 }
 
 #[rstest]
-#[case::synchronous("ViewDataSumColumnsGet")]
-#[case::cancelable("ViewDataSumColumnsGetCancelable")]
+#[case::synchronous("ViewDataSumColumnsGet", "Rows")]
+#[case::cancelable_ready("ViewDataSumColumnsGetCancelable", "ViewData")]
+#[case::cancelable_pending("ViewDataSumColumnsGetCancelable", "pending")]
 #[tokio::test]
-async fn sum_columns_returns_rows(#[case] command: &'static str) {
-  let commands = fixtures::sum_columns(command);
+async fn sum_columns_returns_rows_or_job(#[case] command: &'static str, #[case] response: &str) {
+  let commands = fixtures::sum_columns(command, response);
   Backend::from_env()
     .await
     .session_commands(&commands, async |client, session| {
@@ -332,9 +452,14 @@ async fn sum_columns_returns_rows(#[case] command: &'static str) {
         let rows: Vec<Row> = if command == "ViewDataSumColumnsGet" {
           client.view_data_sum_columns_get(&request).await?
         } else {
-          client
+          let result = client
             .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(request))
-            .await?
+            .await?;
+          let _: (Option<i32>, Option<i32>) = (result.job, result.next_ping_timeout);
+          if result.job.is_some() && result.row.is_empty() {
+            return Ok(());
+          }
+          result.row
         };
         assert!(
           !rows.is_empty(),

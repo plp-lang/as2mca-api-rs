@@ -21,14 +21,16 @@ use crate::{
     SystemContextInfoGet, SystemCoreInfoGet, SystemHelpSystemInfoGet, SystemInfoGet, SystemLimitGet,
     SystemNetAddressSet, SystemOptionEnabledCheck, SystemServerVersionGet, SystemSettingGet, SystemSettingsGet,
     SystemUserPrivilegedGet, TypesGet, UserBelongsGroupCheck, UserInfoGet, UserProfilePropertyGet, ViewColumnsGet,
-    ViewDataCountGet, ViewDataCountGetCancelable, ViewDataGet, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
-    ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable, XML_HEADER,
+    ViewDataCountGet, ViewDataCountGetCancelable, ViewDataCountJobPing, ViewDataGet, ViewDataGetCancelable,
+    ViewDataJobDelete, ViewDataJobPing, ViewDataStatisticsOnColumnGet, ViewDataStatisticsOnColumnGetCancelable,
+    ViewDataStatisticsOnColumnJobPing, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable, XML_HEADER,
   },
   responses::{
-    BackwardReference, ChildClass, Class, Column, Control, CoreInfo, GuidesGroup, LobResponse, LobResponseBody, Method,
-    MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey, Response, ResponseBody, Row,
-    Session, Setting, State, StatesHistoryItem, StatisticsOnColumn, SystemContextInfo, Transition, User, UserContent,
-    Validate, ValuesHistoryItem, View, ViewDataResponse, ViewDataStatisticsResponseBody, ViewRowsResponseBody,
+    BackwardReference, ChildClass, Class, Column, Control, CoreInfo, CountCancelable, GuidesGroup, LobResponse,
+    LobResponseBody, Method, MethodFrame, MethodParameter, MethodResult, MethodVariable, ObjectClassAndArchiveKey,
+    Response, ResponseBody, Row, Session, Setting, State, StatesHistoryItem, StatisticsOnColumn,
+    StatisticsOnColumnCancelable, SystemContextInfo, Transition, User, UserContent, Validate, ValuesHistoryItem, View,
+    ViewData, ViewDataResponse, ViewDataStatisticsResponseBody, ViewRowsResponseBody,
   },
 };
 
@@ -1654,17 +1656,45 @@ impl Client {
   /// * `req` – структура [`ViewDataGetCancelable`] с параметрами фильтрации.
   ///
   /// # Returns
-  /// Массив строк [`Row`], каждая строка содержит набор значений колонок.
+  /// Данные [`ViewData`] со строками или идентификатором задания для [`Self::view_data_job_ping`].
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
   #[instrument(skip(self), err, fields(method = "view_data_get_cancelable"))]
-  pub async fn view_data_get_cancelable(&self, req: &ViewDataGetCancelable<'_>) -> Result<Vec<Row>> {
-    let body = self.api(req).await?;
+  pub async fn view_data_get_cancelable(&self, req: &ViewDataGetCancelable<'_>) -> Result<ViewData> {
+    self.view_data_api(req).await
+  }
+
+  /// Проверяет готовность строк по идентификатору задания.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_job_ping"))]
+  pub async fn view_data_job_ping(&self, session_id: &str, job: i32) -> Result<ViewData> {
+    self
+      .view_data_api(&ViewDataJobPing {
+        session_id: Some(session_id),
+        job,
+      })
+      .await
+  }
+
+  /// Удаляет задание выборки по его идентификатору.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_job_delete"))]
+  pub async fn view_data_job_delete(&self, session_id: &str, job: i32) -> Result<()> {
+    let body = self
+      .api(&ViewDataJobDelete {
+        session_id: Some(session_id),
+        job,
+      })
+      .await?;
     match body {
-      ResponseBody::ViewData(data) => Ok(data.row),
+      ResponseBody::Done(_) => Ok(()),
       _ => Err(Error::UnexpectedResponse {
-        expected: "ViewData".to_string(),
+        expected: "Done".to_string(),
         actual: format!("{body:?}"),
       }),
     }
@@ -1692,20 +1722,27 @@ impl Client {
   /// * `req` – структура [`ViewDataCountGetCancelable`] с параметрами фильтрации.
   ///
   /// # Returns
-  /// Число строк или `None`, если сервер не прислал `Value`, например, когда задание ещё выполняется.
+  /// Число строк или идентификатор задания для [`Self::view_data_count_job_ping`].
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
   #[instrument(skip(self), err, fields(method = "view_data_count_get_cancelable"))]
-  pub async fn view_data_count_get_cancelable(&self, req: &ViewDataCountGetCancelable<'_>) -> Result<Option<i64>> {
-    let body = self.api(req).await?;
-    match body {
-      ResponseBody::CountCancelable(data) => Ok(data.value),
-      _ => Err(Error::UnexpectedResponse {
-        expected: "CountCancelable".to_string(),
-        actual: format!("{body:?}"),
-      }),
-    }
+  pub async fn view_data_count_get_cancelable(&self, req: &ViewDataCountGetCancelable<'_>) -> Result<CountCancelable> {
+    self.view_data_count_cancelable_api(req).await
+  }
+
+  /// Проверяет готовность подсчёта строк по идентификатору задания.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_count_job_ping"))]
+  pub async fn view_data_count_job_ping(&self, session_id: &str, job: i32) -> Result<CountCancelable> {
+    self
+      .view_data_count_cancelable_api(&ViewDataCountJobPing {
+        session_id: Some(session_id),
+        job,
+      })
+      .await
   }
 
   /// Возвращает статистику по колонке в формате сервера.
@@ -1732,6 +1769,38 @@ impl Client {
     }
   }
 
+  /// Запускает отменяемый расчёт статистики по колонке представления.
+  ///
+  /// Если сервер вернул задание, его можно проверить через [`Self::view_data_statistics_on_column_job_ping`].
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_statistics_on_column_get_cancelable"))]
+  pub async fn view_data_statistics_on_column_get_cancelable(
+    &self,
+    req: &ViewDataStatisticsOnColumnGetCancelable<'_>,
+  ) -> Result<StatisticsOnColumnCancelable> {
+    self.view_data_statistics_cancelable_api(req).await
+  }
+
+  /// Проверяет готовность статистики по колонке по идентификатору задания.
+  ///
+  /// # Errors
+  /// Возвращает ошибку транспорта, протокола или приложения.
+  #[instrument(skip(self), err, fields(method = "view_data_statistics_on_column_job_ping"))]
+  pub async fn view_data_statistics_on_column_job_ping(
+    &self,
+    session_id: &str,
+    job: i32,
+  ) -> Result<StatisticsOnColumnCancelable> {
+    self
+      .view_data_statistics_cancelable_api(&ViewDataStatisticsOnColumnJobPing {
+        session_id: Some(session_id),
+        job,
+      })
+      .await
+  }
+
   /// Возвращает строки с суммами по колонкам представления.
   ///
   /// # Errors
@@ -1741,7 +1810,7 @@ impl Client {
     self.view_rows_api(req).await
   }
 
-  /// Возвращает строки с суммами по колонкам представления.
+  /// Запускает отменяемый расчёт сумм по колонкам представления.
   ///
   /// # Errors
   /// Возвращает ошибку транспорта, протокола или приложения.
@@ -1749,8 +1818,8 @@ impl Client {
   pub async fn view_data_sum_columns_get_cancelable(
     &self,
     req: &ViewDataSumColumnsGetCancelable<'_>,
-  ) -> Result<Vec<Row>> {
-    self.view_rows_api(req).await
+  ) -> Result<ViewData> {
+    self.view_data_api(req).await
   }
 
   /// Возвращает список колонок для указанного представления.
@@ -2000,6 +2069,42 @@ impl Client {
       ViewRowsResponseBody::Rows(rows) => Ok(rows.row),
       _ => Err(Error::UnexpectedResponse {
         expected: "Rows".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  async fn view_data_api<T: serde::Serialize + Sync>(&self, request: &T) -> Result<ViewData> {
+    let body = self.api(request).await?;
+    match body {
+      ResponseBody::ViewData(data) => Ok(data),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "ViewData".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  async fn view_data_count_cancelable_api<T: serde::Serialize + Sync>(&self, request: &T) -> Result<CountCancelable> {
+    let body = self.api(request).await?;
+    match body {
+      ResponseBody::CountCancelable(data) => Ok(data),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "CountCancelable".to_string(),
+        actual: format!("{body:?}"),
+      }),
+    }
+  }
+
+  async fn view_data_statistics_cancelable_api<T: serde::Serialize + Sync>(
+    &self,
+    request: &T,
+  ) -> Result<StatisticsOnColumnCancelable> {
+    let body = self.api(request).await?;
+    match body {
+      ResponseBody::StatisticsOnColumnCancelable(data) => Ok(data),
+      _ => Err(Error::UnexpectedResponse {
+        expected: "StatisticsOnColumnCancelable".to_string(),
         actual: format!("{body:?}"),
       }),
     }

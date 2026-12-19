@@ -14,17 +14,17 @@
 | [`ViewColumnsGet`](#xml-viewcolumnsget) | ⚠️ `ViewColumnsGet` | [`Columns` (колонки представления)](#xml-columns-колонки-представления) | ⚠️ `Columns` | ⚠️ |
 | [`ViewGet`](#xml-viewget) | ❌ | [`View`](#xml-view) | ⚠️ `View` | ❌ |
 | [`ViewCommentGet`](#xml-viewcommentget) | ❌ | [`Comment` (комментарий к представлению)](#xml-comment-комментарий-к-представлению) | ❌ | ❌ |
-| [`ViewDataGetCancelable`](#xml-viewdatagetcancelable) | ⚠️ `ViewDataGetCancelable` | [`ViewData`](#xml-viewdata) | ⚠️ `ViewData` | ⚠️ |
+| [`ViewDataGetCancelable`](#xml-viewdatagetcancelable) | ⚠️ `ViewDataGetCancelable` | [`ViewData`](#xml-viewdata) | ✅ `ViewData` | ⚠️ |
 | [`ViewDataGet`](#xml-viewdataget) | ⚠️ `ViewDataGet` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
-| [`ViewDataCountGetCancelable`](#xml-viewdatacountgetcancelable) | ⚠️ `ViewDataCountGetCancelable` | [`CountCancelable`](#xml-countcancelable) | ⚠️ `CountCancelable` | ⚠️ |
+| [`ViewDataCountGetCancelable`](#xml-viewdatacountgetcancelable) | ⚠️ `ViewDataCountGetCancelable` | [`CountCancelable`](#xml-countcancelable) | ✅ `CountCancelable` | ⚠️ |
 | [`ViewDataCountGet`](#xml-viewdatacountget) | ⚠️ `ViewDataCountGet` | [`Count`](#xml-count) | ✅ `Count` | ⚠️ |
-| [`ViewDataCountJobPing`](#xml-viewdatacountjobping) | ❌ | [`CountCancelable`](#xml-countcancelable) | ⚠️ `CountCancelable` | ❌ |
-| [`ViewDataJobDelete`](#xml-viewdatajobdelete) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
-| [`ViewDataJobPing`](#xml-viewdatajobping) | ❌ | [`ViewData`](#xml-viewdata) | ⚠️ `ViewData` | ❌ |
-| [`ViewDataStatisticsOnColumnGetCancelable`](#xml-viewdatastatisticsoncolumngetcancelable) | ❌ | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ❌ | ❌ |
+| [`ViewDataCountJobPing`](#xml-viewdatacountjobping) | ✅ `ViewDataCountJobPing` | [`CountCancelable`](#xml-countcancelable) | ✅ `CountCancelable` | ✅ |
+| [`ViewDataJobDelete`](#xml-viewdatajobdelete) | ✅ `ViewDataJobDelete` | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ✅ |
+| [`ViewDataJobPing`](#xml-viewdatajobping) | ✅ `ViewDataJobPing` | [`ViewData`](#xml-viewdata) | ✅ `ViewData` | ✅ |
+| [`ViewDataStatisticsOnColumnGetCancelable`](#xml-viewdatastatisticsoncolumngetcancelable) | ⚠️ `ViewDataStatisticsOnColumnGetCancelable` | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ✅ `StatisticsOnColumnCancelable` | ⚠️ |
 | [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget) | ⚠️ `ViewDataStatisticsOnColumnGet` | [`StatisticsOnColumn`](#xml-statisticsoncolumn) | ✅ `StatisticsOnColumn` | ⚠️ |
-| [`ViewDataStatisticsOnColumnJobPing`](#xml-viewdatastatisticsoncolumnjobping) | ❌ | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ❌ | ❌ |
-| [`ViewDataSumColumnsGetCancelable`](#xml-viewdatasumcolumnsgetcancelable) | ⚠️ `ViewDataSumColumnsGetCancelable` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
+| [`ViewDataStatisticsOnColumnJobPing`](#xml-viewdatastatisticsoncolumnjobping) | ✅ `ViewDataStatisticsOnColumnJobPing` | [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable) | ✅ `StatisticsOnColumnCancelable` | ✅ |
+| [`ViewDataSumColumnsGetCancelable`](#xml-viewdatasumcolumnsgetcancelable) | ⚠️ `ViewDataSumColumnsGetCancelable` | [`ViewData`](#xml-viewdata) | ✅ `ViewData` | ⚠️ |
 | [`ViewDataSumColumnsGet`](#xml-viewdatasumcolumnsget) | ⚠️ `ViewDataSumColumnsGet` | [`Rows`](#xml-rows) | `Vec<Row>` | ⚠️ |
 | [`ViewPrintPatternAdd`](#xml-viewprintpatternadd) | ❌ | [`Done`](xml-structures.md#xml-done) | ✅ `Done` | ❌ |
 | [`ViewPrintPatternColumnsGet`](#xml-viewprintpatterncolumnsget) | ❌ | [`PrintPatternColumns`](#xml-printpatterncolumns) | ❌ | ❌ |
@@ -446,13 +446,14 @@
 </Response>
 ```
 
-Номер задания и интервал опроса либо готовые строки.
+`Client::view_data_get_cancelable` возвращает `ViewData`. Если сервер вернул номер задания,
+его можно передать в `Client::view_data_job_ping`.
 
 | XML                | Тип XML           | Тип Rust   | Кратность | Назначение / формат                        |
 | ------------------ | ----------------- | ---------- | :-------: | ------------------------------------------ |
 | `Row`              | [`Row`](#xml-row) | `Vec<Row>` | `0..*`    | Массив строк (может быть пустым). |
-| `@Job`             | `int`             | —          | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`             | —          | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Job`             | `int`             | `Option<i32>` | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`             | `Option<i32>` | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 Поля вложенных элементов: [`ViewData`](#xml-viewdata).
 
@@ -531,8 +532,8 @@
 
 Запускает отменяемый подсчёт строк.
 
-В Rust `Client::view_data_count_get_cancelable` возвращает `Option<i64>`.
-Если сервер прислал только номер задания, результат — `None`.
+`Client::view_data_count_get_cancelable` возвращает `CountCancelable`.
+Если сервер прислал номер задания, его можно передать в `Client::view_data_count_job_ping`.
 
 **Запрос**
 
@@ -611,8 +612,8 @@
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
 | `@Value`           | `string` | `Option<i64>` | `0..1` | Число строк в представлении. |
-| `@Job`             | `int`    | —        | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Job`             | `int`    | `Option<i32>` | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`    | `Option<i32>` | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 Структура [запроса](#xml-viewdatacountgetcancelable) и [ответа](#xml-countcancelable).
 
@@ -684,6 +685,8 @@
 
 Проверяет готовность результата подсчёта.
 
+`Client::view_data_count_job_ping(session_id, job)` возвращает `CountCancelable`.
+
 **Запрос**
 
 ```xml
@@ -694,8 +697,8 @@
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 **Успешный ответ**
 
@@ -708,14 +711,16 @@
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
 | `@Value`           | `string` | `Option<i64>` | `0..1` |                                            |
-| `@Job`             | `int`    | —        | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Job`             | `int`    | `Option<i32>` | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`    | `Option<i32>` | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 Структура [запроса](#xml-viewdatacountjobping) и [ответа](#xml-countcancelable).
 
 ### `ViewDataJobDelete`
 
 Удаляет задание выборки.
+
+`Client::view_data_job_delete(session_id, job)` возвращает `()` после получения `Done`.
 
 **Запрос**
 
@@ -727,8 +732,8 @@
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 **Успешный ответ**
 
@@ -746,6 +751,8 @@
 
 Проверяет готовность строк по номеру задания.
 
+`Client::view_data_job_ping(session_id, job)` возвращает `ViewData`.
+
 **Запрос**
 
 ```xml
@@ -756,8 +763,8 @@
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 **Успешный ответ**
 
@@ -780,8 +787,8 @@
 | XML                | Тип XML           | Тип Rust   | Кратность | Назначение / формат                        |
 | ------------------ | ----------------- | ---------- | :-------: | ------------------------------------------ |
 | `Row`              | [`Row`](#xml-row) | `Vec<Row>` | `0..*`    |                                            |
-| `@Job`             | `int`             | —          | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`             | —          | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Job`             | `int`             | `Option<i32>` | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`             | `Option<i32>` | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 Поля вложенных элементов: [`ViewData`](#xml-viewdata).
 
@@ -790,6 +797,9 @@
 ### `ViewDataStatisticsOnColumnGetCancelable`
 
 Запускает отменяемый расчёт статистики по колонке.
+
+`Client::view_data_statistics_on_column_get_cancelable` возвращает `StatisticsOnColumnCancelable`.
+Если сервер вернул номер задания, его можно передать в `Client::view_data_statistics_on_column_job_ping`.
 
 **Запрос**
 
@@ -834,30 +844,7 @@
 </Request>
 ```
 
-| XML                         | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| --------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`          | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`              | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`               | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`     | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`          | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`             | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`         | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`            | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@ColumnName`               | `string`                                                    | —        | `0..1`    | Имя колонки.                        |
-| `@Precision`                | `string`                                                    | —        | `0..1`    |                                     |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                  | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
+Поля запроса совпадают с [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget).
 
 **Успешный ответ**
 
@@ -869,17 +856,7 @@
 </Response>
 ```
 
-| XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
-| ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
-| `@Average`         | `string` | —        | `0..1`    |                                            |
-| `@Minimum`         | `string` | —        | `0..1`    |                                            |
-| `@Maximum`         | `string` | —        | `0..1`    |                                            |
-| `@Sum`             | `string` | —        | `0..1`    |                                            |
-| `@Count`           | `string` | —        | `0..1`    |                                            |
-| `@Job`             | `int`    | —        | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
-
-Структура [запроса](#xml-viewdatastatisticsoncolumngetcancelable) и [ответа](#xml-statisticsoncolumncancelable).
+Типы полей ответа приведены в [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable).
 
 ### `ViewDataStatisticsOnColumnGet`
 
@@ -949,6 +926,8 @@ Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
 
 Проверяет готовность статистики по колонке.
 
+`Client::view_data_statistics_on_column_job_ping(session_id, job)` возвращает `StatisticsOnColumnCancelable`.
+
 **Запрос**
 
 ```xml
@@ -959,8 +938,8 @@ Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 **Успешный ответ**
 
@@ -972,23 +951,15 @@ Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
 </Response>
 ```
 
-| XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
-| ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
-| `@Average`         | `string` | —        | `0..1`    |                                            |
-| `@Minimum`         | `string` | —        | `0..1`    |                                            |
-| `@Maximum`         | `string` | —        | `0..1`    |                                            |
-| `@Sum`             | `string` | —        | `0..1`    |                                            |
-| `@Count`           | `string` | —        | `0..1`    |                                            |
-| `@Job`             | `int`    | —        | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
-
-Структура [запроса](#xml-viewdatastatisticsoncolumnjobping) и [ответа](#xml-statisticsoncolumncancelable).
+Структура [запроса](#xml-viewdatastatisticsoncolumnjobping).
+Типы полей ответа приведены в [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable).
 
 ### `ViewDataSumColumnsGetCancelable`
 
 Возвращает суммы по колонкам.
 
-В Rust `Client::view_data_sum_columns_get_cancelable` возвращает `Vec<Row>`, как и `Client::view_data_sum_columns_get`.
+`Client::view_data_sum_columns_get_cancelable` возвращает `ViewData` со строками
+или атрибутами задания `Job` и `NextPingTimeout`.
 
 **Запрос**
 
@@ -1033,15 +1004,19 @@ Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
 
 ```xml
 <Response>
-  <Rows>
-    <Row>
-      <RowItem><!-- структура: RowItem --></RowItem>
-    </Row>
-  </Rows>
+  <ViewData Job="1" NextPingTimeout="1000"/>
 </Response>
 ```
 
-Структура [запроса](#xml-viewdatasumcolumnsgetcancelable) и [ответа](#xml-rows).
+```xml
+<Response>
+  <ViewData>
+    <Row><!-- структура: Row --></Row>
+  </ViewData>
+</Response>
+```
+
+Структура [запроса](#xml-viewdatasumcolumnsgetcancelable) и [ответа](#xml-viewdata).
 
 ### `ViewDataSumColumnsGet`
 
@@ -2146,18 +2121,22 @@ Rust: [`responses::ViewData`](../../src/responses.rs). Данные предст
 
 ```rust
 pub struct ViewData {
+  #[serde(rename = "@Job", default, skip_serializing_if = "Option::is_none")]
+  pub job: Option<i32>,
+  #[serde(rename = "@NextPingTimeout", default, skip_serializing_if = "Option::is_none")]
+  pub next_ping_timeout: Option<i32>,
   #[serde(default, rename = "$value")]
   pub row: Vec<Row>,
 }
 ```
 
-В Rust сохраняются только строки. `Job` и `NextPingTimeout` игнорируются; клиент не опрашивает задание.
+Клиент возвращает полученные поля и оставляет опрос задания вызывающему коду.
 
 | XML                | Тип XML           | Тип Rust   | Кратность | Назначение / формат                        |
 | ------------------ | ----------------- | ---------- | :-------: | ------------------------------------------ |
 | `Row`              | [`Row`](#xml-row) | `Vec<Row>` | `0..*`    | Массив строк (может быть пустым). |
-| `@Job`             | `int`             | —          | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`             | —          | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Job`             | `int`             | `Option<i32>` | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`             | `Option<i32>` | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 <a name="xml-viewdataget"></a>
 
@@ -2292,16 +2271,20 @@ Rust: [`responses::CountCancelable`](../../src/responses.rs). Количеств
 pub struct CountCancelable {
   #[serde(rename = "@Value", default, skip_serializing_if = "Option::is_none")]
   pub value: Option<i64>,
+  #[serde(rename = "@Job", default, skip_serializing_if = "Option::is_none")]
+  pub job: Option<i32>,
+  #[serde(rename = "@NextPingTimeout", default, skip_serializing_if = "Option::is_none")]
+  pub next_ping_timeout: Option<i32>,
 }
 ```
 
-Если `Value` отсутствует, возвращается `None`. `Job` и `NextPingTimeout` игнорируются.
+Если `Value` отсутствует, поле `value` равно `None`.
 
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
 | `@Value`           | `string` | `Option<i64>` | `0..1` | Число строк в представлении. |
-| `@Job`             | `int`    | —        | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Job`             | `int`    | `Option<i32>` | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`    | `Option<i32>` | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 <a name="xml-viewdatacountget"></a>
 
@@ -2346,12 +2329,12 @@ Rust: [`requests::ViewDataCountGet`](../../src/requests/models.rs).
 
 Проверяет готовность результата подсчёта.
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::ViewDataCountJobPing`](../../src/requests/models.rs).
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 <a name="xml-count"></a>
 
@@ -2448,12 +2431,12 @@ pub enum Filter<'a> {
 
 Удаляет задание выборки.
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::ViewDataJobDelete`](../../src/requests/models.rs).
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 <a name="xml-viewdatajobping"></a>
 
@@ -2465,12 +2448,12 @@ pub enum Filter<'a> {
 
 Проверяет готовность строк по номеру задания.
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::ViewDataJobPing`](../../src/requests/models.rs).
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 <a name="xml-rows"></a>
 
@@ -2482,8 +2465,7 @@ pub enum Filter<'a> {
 </Rows>
 ```
 
-`Client::view_data_get`, `Client::view_data_sum_columns_get` и
-`Client::view_data_sum_columns_get_cancelable` возвращают содержимое этого элемента как `Vec<Row>`.
+`Client::view_data_get` и `Client::view_data_sum_columns_get` возвращают строки как `Vec<Row>`.
 
 | XML   | Тип XML           | Тип Rust   | Кратность | Назначение / формат |
 | ----- | ----------------- | ---------- | :-------: | ------------------- |
@@ -2569,32 +2551,8 @@ pub struct RowItem {
 
 Запускает отменяемый расчёт статистики по колонке.
 
-Отдельного типа в библиотеке нет.
-
-| XML                         | Тип XML                                                     | Тип Rust | Кратность | Назначение / формат                 |
-| --------------------------- | ----------------------------------------------------------- | -------- | :-------: | ----------------------------------- |
-| `@SessionID`                | `string`                                                    | —        | `0..1`    | Идентификатор сессии.               |
-| `CollectionFilter`          | [`CollectionFilter`](#xml-collectionfilter)                 | —        | `0..1`    |                                     |
-| `ObjectFilter`              | [`ObjectFilter`](#xml-objectfilter)                         | —        | `0..1`    |                                     |
-| `ClassFilter`               | [`ClassFilter`](#xml-classfilter)                           | —        | `0..1`    |                                     |
-| `ClassFilter/ClassInfo`     | [`ClassInfo`](classes-and-types.md#xml-classinfo)                               | —        | `0..*`    |                                     |
-| `DependencyFilter`          | [`DependencyFilter`](#xml-dependencyfilter)                 | —        | `0..1`    |                                     |
-| `DynamicFilter`             | [`DynamicFilter`](#xml-dynamicfilter)                       | —        | `0..1`    |                                     |
-| `DynamicFilterBind`         | [`DynamicFilterBind`](#xml-dynamicfilterbind)               | —        | `0..1`    |                                     |
-| `UserFilter`                | [`UserFilter`](#xml-userfilter)                             | —        | `0..1`    |                                     |
-| `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
-| `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                                     |
-| `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
-| `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
-| `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
-| `ObjectsCheckFilter/Object` | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —        | `0..*`    |                                     |
-| `@ViewShortName`            | `string`                                                    | —        | `0..1`    | Короткое имя представления.         |
-| `@ColumnName`               | `string`                                                    | —        | `0..1`    | Имя колонки.                        |
-| `@Precision`                | `string`                                                    | —        | `0..1`    |                                     |
-| `@UseArchiveView`           | `boolean` (формат зависит от сервера)                       | —        | `0..1`    | Запрашивает архивное представление. |
-| `@ClassID`                  | `string`                                                    | —        | `0..1`    | Идентификатор класса.               |
+Rust: [`requests::ViewDataStatisticsOnColumnGetCancelable`](../../src/requests/models.rs).
+Поля совпадают с [`ViewDataStatisticsOnColumnGet`](#xml-viewdatastatisticsoncolumnget).
 
 <a name="xml-statisticsoncolumncancelable"></a>
 
@@ -2606,17 +2564,17 @@ pub struct RowItem {
   NextPingTimeout="1"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: [`responses::StatisticsOnColumnCancelable`](../../src/responses.rs).
 
 | XML                | Тип XML  | Тип Rust | Кратность | Назначение / формат                        |
 | ------------------ | -------- | -------- | :-------: | ------------------------------------------ |
-| `@Average`         | `string` | —        | `0..1`    |                                            |
-| `@Minimum`         | `string` | —        | `0..1`    |                                            |
-| `@Maximum`         | `string` | —        | `0..1`    |                                            |
-| `@Sum`             | `string` | —        | `0..1`    |                                            |
-| `@Count`           | `string` | —        | `0..1`    |                                            |
-| `@Job`             | `int`    | —        | `0..1`    |                                            |
-| `@NextPingTimeout` | `int`    | —        | `0..1`    | Интервал до следующей проверки готовности. |
+| `@Average`         | `string` | `Option<String>` | `0..1` | Среднее значение. |
+| `@Minimum`         | `string` | `Option<String>` | `0..1` | Минимальное значение. |
+| `@Maximum`         | `string` | `Option<String>` | `0..1` | Максимальное значение. |
+| `@Sum`             | `string` | `Option<String>` | `0..1` | Сумма значений. |
+| `@Count`           | `string` | `Option<String>` | `0..1` | Количество значений. |
+| `@Job`             | `int`    | `Option<i32>`    | `0..1` | Идентификатор задания. |
+| `@NextPingTimeout` | `int`    | `Option<i32>`    | `0..1` | Интервал до следующей проверки готовности, мс. |
 
 <a name="xml-viewdatastatisticsoncolumnget"></a>
 
@@ -2686,12 +2644,12 @@ Rust: [`requests::ViewDataStatisticsOnColumnGet`](../../src/requests/models.rs).
 
 Проверяет готовность статистики по колонке.
 
-Отдельного типа в библиотеке нет.
+Rust: [`requests::ViewDataStatisticsOnColumnJobPing`](../../src/requests/models.rs).
 
 | XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат   |
 | ------------ | -------- | -------- | :-------: | --------------------- |
-| `@SessionID` | `string` | —        | `0..1`    | Идентификатор сессии. |
-| `@Job`       | `int`    | —        | `1`       |                       |
+| `@SessionID` | `string` | `Option<&str>` | `0..1` | Идентификатор сессии. |
+| `@Job`       | `int`    | `i32`    | `1`       | Идентификатор задания. |
 
 <a name="xml-statisticsoncolumn"></a>
 

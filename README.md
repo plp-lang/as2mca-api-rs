@@ -91,7 +91,7 @@ as2mca-api = "0.4"
 
 ```rs
 use as2mca_api::client::Client;
-use as2mca_api::requests::ViewDataGetCancelable;
+use as2mca_api::requests::ViewDataGet;
 use as2mca_api::responses::Session;
 
 #[tokio::main]
@@ -105,7 +105,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
   // Получаем 5 первых строк представления `::[USER].[VW_CRIT_USER]`
   let rows = client
-    .view_data_get_cancelable(&ViewDataGetCancelable {
+    .view_data_get(&ViewDataGet {
       session_id,
       view_short_name: "VW_CRIT_USER",
       class_id: "USER",

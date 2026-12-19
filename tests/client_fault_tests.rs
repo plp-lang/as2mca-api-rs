@@ -1,6 +1,9 @@
 //! Client behavior for responses that the configured stand cannot produce on demand.
 
-use as2mca_api::{error::Error, requests::ViewDataStatisticsOnColumnGet};
+use as2mca_api::{
+  error::Error,
+  requests::{ViewDataStatisticsOnColumnGet, ViewDataSumColumnsGetCancelable},
+};
 use reqwest::StatusCode;
 
 use wiremock_support::{DONE_RESPONSE, MOCK_PASSWORD, MOCK_USERNAME, verify_requests};
@@ -137,6 +140,20 @@ async fn column_statistics_propagates_xml_api_error() {
 
   verify_requests(&server, 1).await;
   assert!(matches!(result, Err(Error::Api { .. })), "{result:?}");
+}
+
+#[tokio::test]
+async fn cancelable_sum_rejects_rows_response() {
+  let (server, client) = fixtures::cancelable_sum_with_rows_response().await;
+  let result = client
+    .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable {
+      session_id: Some(fixtures::INACTIVE_SESSION_ID),
+      ..Default::default()
+    })
+    .await;
+
+  verify_requests(&server, 1).await;
+  assert!(matches!(result, Err(Error::XmlDeserializeError(_))), "{result:?}");
 }
 
 #[tokio::test]

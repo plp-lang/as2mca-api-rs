@@ -136,6 +136,76 @@ macro_rules! view_data_sum_columns_request {
   };
 }
 
+macro_rules! view_data_statistics_request {
+  ($mode:ident, $name:ident, $doc:literal) => {
+    request_struct! {
+      $mode;
+      #[doc = $doc]
+      #[derive(Default)]
+      #[serde(deny_unknown_fields)]
+      borrowed []
+      pub struct $name<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
+        pub session_id: optional_text,
+        /// Короткое имя представления.
+        #[serde(rename = "@ViewShortName", default, skip_serializing_if = "Option::is_none")]
+        pub view_short_name: optional_text,
+        /// Имя колонки.
+        #[serde(rename = "@ColumnName", default, skip_serializing_if = "Option::is_none")]
+        pub column_name: optional_text,
+        /// Точность в формате сервера.
+        #[serde(rename = "@Precision", default, skip_serializing_if = "Option::is_none")]
+        pub precision: optional_text,
+        /// Запрашивает архивное представление.
+        #[serde(
+          rename = "@UseArchiveView",
+          default,
+          skip_serializing_if = "Option::is_none",
+          deserialize_with = "string_as_option_bool::deserialize"
+        )]
+        pub use_archive_view: copy(Option<bool>),
+        /// Идентификатор класса.
+        #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
+        pub class_id: optional_text,
+        /// Фильтр по коллекции.
+        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
+        pub collection_filter: optional_nested(CollectionFilter),
+        /// Фильтр по объекту.
+        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
+        pub object_filter: copy(Option<ObjectFilter>),
+        /// Фильтр по классам.
+        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
+        pub class_filter: optional_nested(ClassFilter),
+        /// Пользовательский фильтр.
+        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
+        pub user_filter: optional_nested(UserFilter),
+        /// Дополнительная привязка фильтра.
+        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
+        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+      }
+    }
+  };
+}
+
+macro_rules! view_data_job_request {
+  ($mode:ident, $name:ident, $doc:literal) => {
+    request_struct! {
+      $mode;
+      #[doc = $doc]
+      borrowed [#[derive(Copy, Deserialize)]]
+      pub struct $name<'a> {
+        /// Идентификатор сессии.
+        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
+        pub session_id: optional_text,
+        /// Идентификатор задания.
+        #[serde(rename = "@Job")]
+        pub job: copy(i32),
+      }
+    }
+  };
+}
+
 macro_rules! request_models {
   ($mode:ident) => {
     // Сессия и авторизация
@@ -1086,53 +1156,17 @@ macro_rules! request_models {
       [#[derive(Default)]],
     );
 
-    request_struct! {
-      $mode;
-      /// Запрос статистики по колонке представления.
-      #[derive(Default)]
-      #[serde(deny_unknown_fields)]
-      borrowed []
-      pub struct ViewDataStatisticsOnColumnGet<'a> {
-        /// Идентификатор сессии.
-        #[serde(rename = "@SessionID", default, skip_serializing_if = "Option::is_none")]
-        pub session_id: optional_text,
-        /// Короткое имя представления.
-        #[serde(rename = "@ViewShortName", default, skip_serializing_if = "Option::is_none")]
-        pub view_short_name: optional_text,
-        /// Имя колонки.
-        #[serde(rename = "@ColumnName", default, skip_serializing_if = "Option::is_none")]
-        pub column_name: optional_text,
-        /// Точность в формате сервера.
-        #[serde(rename = "@Precision", default, skip_serializing_if = "Option::is_none")]
-        pub precision: optional_text,
-        /// Запрашивает архивное представление.
-        #[serde(
-          rename = "@UseArchiveView",
-          default,
-          skip_serializing_if = "Option::is_none",
-          deserialize_with = "string_as_option_bool::deserialize"
-        )]
-        pub use_archive_view: copy(Option<bool>),
-        /// Идентификатор класса.
-        #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
-        pub class_id: optional_text,
-        /// Фильтр по коллекции.
-        #[serde(rename = "CollectionFilter", default, skip_serializing_if = "Option::is_none")]
-        pub collection_filter: optional_nested(CollectionFilter),
-        /// Фильтр по объекту.
-        #[serde(rename = "ObjectFilter", default, skip_serializing_if = "Option::is_none")]
-        pub object_filter: copy(Option<ObjectFilter>),
-        /// Фильтр по классам.
-        #[serde(rename = "ClassFilter", default, skip_serializing_if = "Option::is_none")]
-        pub class_filter: optional_nested(ClassFilter),
-        /// Пользовательский фильтр.
-        #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
-        pub user_filter: optional_nested(UserFilter),
-        /// Дополнительная привязка фильтра.
-        #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
-        pub additional_filter_bind: optional_nested(AdditionalFilterBind),
-      }
-    }
+    view_data_statistics_request!($mode, ViewDataStatisticsOnColumnGet, "Запрос статистики по колонке представления.");
+    view_data_statistics_request!(
+      $mode,
+      ViewDataStatisticsOnColumnGetCancelable,
+      "Запрос статистики по колонке представления с возможностью отмены."
+    );
+
+    view_data_job_request!($mode, ViewDataJobPing, "Проверка готовности строк представления.");
+    view_data_job_request!($mode, ViewDataJobDelete, "Удаление задания выборки.");
+    view_data_job_request!($mode, ViewDataCountJobPing, "Проверка готовности подсчёта строк.");
+    view_data_job_request!($mode, ViewDataStatisticsOnColumnJobPing, "Проверка готовности статистики по колонке.");
 
     view_data_sum_columns_request!($mode, ViewDataSumColumnsGet, "Запрос сумм по колонкам представления.");
     view_data_sum_columns_request!(
@@ -1546,6 +1580,11 @@ macro_rules! request_models {
         ViewDataCountGet,
         ViewDataCountGetCancelable,
         ViewDataStatisticsOnColumnGet,
+        ViewDataStatisticsOnColumnGetCancelable,
+        ViewDataStatisticsOnColumnJobPing,
+        ViewDataCountJobPing,
+        ViewDataJobPing,
+        ViewDataJobDelete,
         ViewDataSumColumnsGet,
         ViewDataSumColumnsGetCancelable,
         ViewColumnsGet,
