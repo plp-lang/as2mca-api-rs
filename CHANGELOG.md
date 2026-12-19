@@ -2,6 +2,25 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/)
 
+## [0.5.0] - 2026-12-19
+
+### Добавлено
+
+- Команды `ViewDataGet` и `ViewDataCountGet` для получения строк и их количества без создания отменяемого задания. `Client::view_data_count_get` возвращает `None`, если в ответе нет атрибута `Value` [@Falldot].
+- Команды `ViewDataSumColumnsGet` и `ViewDataSumColumnsGetCancelable` для расчёта сумм по колонкам представления с фильтрацией и группировкой; `ViewDataStatisticsOnColumnGet` и `ViewDataStatisticsOnColumnGetCancelable` для получения статистики по одной колонке [@Falldot].
+- Команды `ViewDataJobPing`, `ViewDataCountJobPing` и `ViewDataStatisticsOnColumnJobPing` для опроса отменяемых заданий представлений и `ViewDataJobDelete` для их отмены [@Falldot].
+- Фильтры представлений `RoundFilter` и `DateFilter`, а также опциональное поле `use_archive_view` для чтения строк и подсчёта их количества, в том числе в отменяемых запросах [@Falldot].
+- Методы `Client::clob_load` и `Client::blob_load` для чтения LOB: CLOB возвращается как текст, BLOB — как строка Base64 [@Falldot].
+- Методы `Client::object_states_history_get` и `Client::object_values_history_get` для получения истории состояний объекта и значений его реквизита [@Falldot].
+
+### Изменено
+
+- **Несовместимое изменение:** `Client::view_data_get_cancelable` возвращает `ViewData` вместо `Vec<Row>`, а `Client::view_data_count_get_cancelable` — `CountCancelable` вместо `i64`. Оба ответа содержат опциональные `job` и `next_ping_timeout`; поле `CountCancelable::value` теперь имеет тип `Option<i64>` [@Falldot].
+- **Несовместимое изменение:** новые варианты публичных перечислений запросов, ответов и фильтров нужно учесть при pattern matching [@Falldot].
+- Обновлены справочник XML-протокола и примеры работы с представлениями [@Falldot].
+- Теперь тесты запускаются с одинаковыми проверками через WireMock или локальный сервер приложений [@Falldot].
+- Обновлены зависимости `serde`, `tracing`, `rstest`, `tokio` и `tracing-subscriber` [@Falldot].
+
 ## [0.4.0] - 2026-12-14
 
 ### Добавлено
