@@ -124,12 +124,13 @@ pub fn user_view_count_contract(cancelable: bool) -> Vec<Command<'static>> {
   commands
 }
 
-pub const fn column_statistics_job() -> [Command<'static>; 5] {
-  let [views, first_columns, second_columns, _] = column_statistics(false);
+pub const fn column_statistics_job() -> [Command<'static>; 6] {
+  let [views, first_columns, second_columns, sample, _] = column_statistics(false);
   [
     views,
     first_columns,
     second_columns,
+    sample,
     Command::new(
       "ViewDataStatisticsOnColumnGetCancelable",
       &[
@@ -138,20 +139,21 @@ pub const fn column_statistics_job() -> [Command<'static>; 5] {
         ("ColumnName", "C_1"),
       ],
       r#"<Response><StatisticsOnColumnCancelable Job="1" NextPingTimeout="1"/></Response>"#,
-    ),
+    )
+    .with_children(r#"<ObjectFilter ObjectID="123"/>"#),
     Command::new(
       "ViewDataStatisticsOnColumnJobPing",
       &[("Job", "1")],
-      r#"<Response><StatisticsOnColumnCancelable Average="5" Minimum="1" Maximum="9" Sum="10" Count="2"/></Response>"#,
+      r#"<Response><StatisticsOnColumnCancelable Average="1.25" Minimum="1.25" Maximum="1.25" Sum="1.25" Count="1"/></Response>"#,
     ),
   ]
 }
 
-pub const fn document_view_data_with_filters() -> [Command<'static>; 4] {
+pub const fn document_view_data_with_filters() -> [Command<'static>; 5] {
   const FILTER_COLUMNS: &str = r#"<Response><Columns>
-    <Column Name="Amount" Width="100" Align="0" Position="1" Qual="AMOUNT" Alias="C_1"
+    <Column Name="Amount" Width="100" Align="0" Position="1" Qual="AMOUNT" Alias="C_NUM"
       Base="NUMBER" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"/>
-    <Column Name="Date" Width="100" Align="0" Position="2" Qual="DOC_DATE" Alias="C_2"
+    <Column Name="Date" Width="100" Align="0" Position="2" Qual="DOC_DATE" Alias="C_DATE"
       Base="DATE" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"/>
   </Columns></Response>"#;
   [
@@ -159,27 +161,41 @@ pub const fn document_view_data_with_filters() -> [Command<'static>; 4] {
     Command::new("ViewColumnsGet", &[("ViewID", "413")], COLUMNS),
     Command::new("ViewColumnsGet", &[("ViewID", "414")], FILTER_COLUMNS),
     Command::new(
+      "ViewDataGet",
+      &[
+        ("ViewShortName", "VW_ALTERNATE"),
+        ("ClassID", "DOCUMENT"),
+        ("Hint", "FIRST_ROWS"),
+        ("AllowTimestampMilliseconds", "true"),
+        ("RowsLimit", "1"),
+        ("UseArchiveView", "false"),
+      ],
+      r#"<Response><Rows><Row><RowItem ColumnName="ID" Value="123"/>
+        <RowItem ColumnName="C_2" Value="01/01/2026 00:00:00"/>
+        <RowItem ColumnName="C_1" Value="1.25"/></Row></Rows></Response>"#,
+    ),
+    Command::new(
       "ViewDataGetCancelable",
       &[
         ("ViewShortName", "VW_ALTERNATE"),
         ("ClassID", "DOCUMENT"),
         ("Hint", "FIRST_ROWS"),
         ("AllowTimestampMilliseconds", "true"),
-        ("RowsLimit", "10"),
+        ("RowsLimit", "1"),
       ],
       r#"<Response><ViewData><Row><RowItem ColumnName="C_1" Value="1.25"/></Row></ViewData></Response>"#,
     )
     .with_children(
-      r#"<UserFilter><AND>
+      r#"<ObjectFilter ObjectID="123"/><UserFilter><AND>
         <RoundFilter ColumnName="C_1" Operator="&gt;=" Value="0" Precision="2"/>
-        <OR><DateFilter ColumnName="C_2" Operator="&gt;=" Value="2000-01-01" Format="YYYY-MM-DD"/></OR>
+         <OR><DateFilter ColumnName="C_2" Operator="&gt;=" Value="01/01/2000 00:00:00" Format="DD/MM/YYYY HH24:MI:SS"/></OR>
       </AND></UserFilter>"#,
     ),
   ]
 }
 
 const FULL_STATISTICS: &str =
-  r#"<Response><StatisticsOnColumn Average="5.25" Minimum="1.25" Maximum="9.25" Sum="10.50" Count="2"/></Response>"#;
+  r#"<Response><StatisticsOnColumn Average="1.25" Minimum="1.25" Maximum="1.25" Sum="1.25" Count="1"/></Response>"#;
 const COUNT_ONLY_STATISTICS: &str = r#"<Response><StatisticsOnColumn Count="0"/></Response>"#;
 
 #[test]
@@ -209,8 +225,8 @@ fn column_statistics_decodes_present_and_omitted_attributes() {
   }
 }
 
-pub const fn column_statistics(filtered: bool) -> [Command<'static>; 4] {
-  let [views, first_columns, second_columns, _] = document_view_data_with_filters();
+pub const fn column_statistics(filtered: bool) -> [Command<'static>; 5] {
+  let [views, first_columns, second_columns, sample, _] = document_view_data_with_filters();
   let command = if filtered {
     Command::new(
       "ViewDataStatisticsOnColumnGet",
@@ -224,7 +240,7 @@ pub const fn column_statistics(filtered: bool) -> [Command<'static>; 4] {
       COUNT_ONLY_STATISTICS,
     )
     .with_children(
-      r#"<UserFilter><AND>
+      r#"<ObjectFilter ObjectID="123"/><UserFilter><AND>
         <RoundFilter ColumnName="C_1" Operator="&gt;=" Value="0" Precision="2"/>
       </AND></UserFilter>"#,
     )
@@ -238,26 +254,39 @@ pub const fn column_statistics(filtered: bool) -> [Command<'static>; 4] {
       ],
       FULL_STATISTICS,
     )
+    .with_children(r#"<ObjectFilter ObjectID="123"/>"#)
   };
-  [views, first_columns, second_columns, command]
+  [views, first_columns, second_columns, sample, command]
 }
 
-pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 4] {
-  const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="C_2" Value="2026-01-01"/>
-    <RowItem ColumnName="TOTAL" Value="10.50"/></Row></Rows></Response>"#;
-  const VIEW_DATA: &str = r#"<Response><ViewData><Row><RowItem ColumnName="C_2" Value="2026-01-01"/>
-    <RowItem ColumnName="TOTAL" Value="10.50"/></Row></ViewData></Response>"#;
-  let [views, first_columns, second_columns, _] = document_view_data_with_filters();
+pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 2] {
+  const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="C_8" Value="Example group"/>
+    <RowItem ColumnName="TOTAL_C_6" Value="1.25"/><RowItem ColumnName="TOTAL_C_7" Value="2.50"/>
+  </Row></Rows></Response>"#;
+  const VIEW_DATA: &str = r#"<Response><ViewData><Row><RowItem ColumnName="C_8" Value="Example group"/>
+    <RowItem ColumnName="TOTAL_C_6" Value="1.25"/><RowItem ColumnName="TOTAL_C_7" Value="2.50"/>
+  </Row></ViewData></Response>"#;
   [
-    views,
-    first_columns,
-    second_columns,
+    Command::new(
+      "ViewDataGet",
+      &[
+        ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
+        ("ClassID", "DEPOSIT_PRIV"),
+        ("Hint", "FIRST_ROWS"),
+        ("AllowTimestampMilliseconds", "true"),
+        ("RowsLimit", "1"),
+        ("UseArchiveView", "false"),
+      ],
+      r#"<Response><Rows><Row><RowItem ColumnName="ID" Value="123"/>
+        <RowItem ColumnName="C_6" Value="1.25"/><RowItem ColumnName="C_7" Value="2.50"/>
+        <RowItem ColumnName="C_8" Value="Example group"/></Row></Rows></Response>"#,
+    ),
     Command::new(
       command,
       &[
-        ("ViewShortName", "VW_ALTERNATE"),
-        ("ClassID", "DOCUMENT"),
-        ("GroupBy", "C_2"),
+        ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
+        ("ClassID", "DEPOSIT_PRIV"),
+        ("GroupBy", "C_8"),
         ("UseArchiveView", "false"),
         ("AllowTimestampMilliseconds", "true"),
       ],
@@ -269,8 +298,12 @@ pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 
       },
     )
     .with_children(
-      r#"<SumColumns><SumColumn NameInView="C_1" NameInSelect="TOTAL" Precision="2"/></SumColumns>
-        <GroupColumns><GroupColumn NameInView="C_2" NameInSelect="C_2"/></GroupColumns>"#,
+      r#"<Filter SessionID="0123456789abcdef0123456789abcdef"><ObjectFilter ObjectID="123"/></Filter>
+        <SumColumns>
+          <SumColumn NameInView="C_6" NameInSelect="TOTAL_C_6" Precision="2"/>
+          <SumColumn NameInView="C_7" NameInSelect="TOTAL_C_7" Precision="2"/>
+        </SumColumns>
+        <GroupColumns><GroupColumn NameInView="C_8" NameInSelect="C_8"/></GroupColumns>"#,
     ),
   ]
 }

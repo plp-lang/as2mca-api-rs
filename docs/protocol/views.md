@@ -801,6 +801,8 @@
 `Client::view_data_statistics_on_column_get_cancelable` возвращает `StatisticsOnColumnCancelable`.
 Если сервер вернул номер задания, его можно передать в `Client::view_data_statistics_on_column_job_ping`.
 
+В `ColumnName` передаётся `RowItem/@ColumnName` из ответа `ViewDataGet` или `ViewDataGetCancelable` (например, `C_1`).
+
 **Запрос**
 
 ```xml
@@ -859,6 +861,8 @@
 Типы полей ответа приведены в [`StatisticsOnColumnCancelable`](#xml-statisticsoncolumncancelable).
 
 ### `ViewDataStatisticsOnColumnGet`
+
+В `ColumnName` передаётся `RowItem/@ColumnName` из ответа `ViewDataGet` или `ViewDataGetCancelable` (например, `C_1`).
 
 Возвращает статистику по колонке.
 
@@ -1021,6 +1025,9 @@ Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
 ### `ViewDataSumColumnsGet`
 
 Возвращает суммы по колонкам.
+
+В `SumColumn/@NameInView` и `GroupColumn/@NameInView` передаются имена `RowItem/@ColumnName`
+из ответа `ViewDataGet` или `ViewDataGetCancelable` (например, `C_1`). Те же правила действуют для отменяемой команды.
 
 В Rust `Client::view_data_sum_columns_get` возвращает `Vec<Row>`.
 
@@ -3170,11 +3177,12 @@ pub struct CollectionFilter<'a> {
 ### `DateFilter`
 
 ```xml
-<DateFilter ColumnName="text" Operator="text" Value="text" Format="text"/>
+<DateFilter ColumnName="C_2" Operator="&gt;=" Value="01/01/2000 00:00:00" Format="DD/MM/YYYY HH24:MI:SS"/>
 ```
 
 Rust: [`requests::DateFilter`](../../src/requests/models.rs), вариант `Filter::Date`.
 В Rust `column_name` и `operator` обязательны при создании фильтра.
+Для проверяемого сервера дата передаётся в формате `DD/MM/YYYY HH24:MI:SS`.
 
 | XML           | Тип XML  | Тип Rust          | Кратность | Назначение / формат |
 | ------------- | -------- | ----------------- | :-------: | ------------------- |
