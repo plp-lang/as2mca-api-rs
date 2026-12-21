@@ -1,9 +1,11 @@
 use as2mca_api::{
+  client::Client,
   error::Error,
   requests::{
-    DateFilter, Filter, GroupColumn, GroupColumns, RoundFilter, SumColumn, SumColumns, UserFilter, ViewDataCountGet,
-    ViewDataCountGetCancelable, ViewDataGet, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
-    ViewDataStatisticsOnColumnGetCancelable, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
+    DateFilter, Filter, GroupColumn, GroupColumns, ObjectFilter, RoundFilter, SumColumn, SumColumns, UserFilter,
+    ViewDataCountGet, ViewDataCountGetCancelable, ViewDataFilter, ViewDataGet, ViewDataGetCancelable,
+    ViewDataStatisticsOnColumnGet, ViewDataStatisticsOnColumnGetCancelable, ViewDataSumColumnsGet,
+    ViewDataSumColumnsGetCancelable,
   },
   responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, StatisticsOnColumn, View},
 };
@@ -209,62 +211,108 @@ async fn user_view_count(#[case] cancelable: bool) {
     .unwrap();
 }
 
+fn row_object_filter(row: &Row) -> Option<ObjectFilter> {
+  let object_id = row
+    .row_item
+    .iter()
+    .find(|item| item.column_name == "ID")?
+    .value
+    .parse()
+    .ok()?;
+  Some(ObjectFilter { object_id })
+}
+
+async fn document_view_with_row_columns<const N: usize>(
+  client: &Client,
+  session_id: &str,
+  bases: [ColumnBase; N],
+) -> as2mca_api::error::Result<(View, ObjectFilter, [String; N])> {
+  for view in client.class_views_get(session_id, "DOCUMENT").await? {
+    let columns = client.view_columns_get(session_id, view.id).await?;
+    if !bases
+      .iter()
+      .all(|base| columns.iter().any(|column| column.base == *base))
+    {
+      continue;
+    }
+    let rows = client
+      .view_data_get(&ViewDataGet {
+        session_id,
+        view_short_name: &view.short_name,
+        class_id: "DOCUMENT",
+        use_archive_view: Some(false),
+        rows_limit: Some(1),
+        ..Default::default()
+      })
+      .await?;
+    let Some(row) = rows.first() else {
+      continue;
+    };
+    let Some(object_filter) = row_object_filter(row) else {
+      continue;
+    };
+    // Match C_<position> against the names returned alongside the object ID.
+    let names = bases.map(|base| {
+      row.row_item.iter().find_map(|item| {
+        let position = item.column_name.strip_prefix("C_")?.parse::<u32>().ok()?;
+        columns
+          .iter()
+          .any(|column| column.position == position && column.base == base)
+          .then_some(item.column_name.as_str())
+      })
+    });
+    if names.iter().all(Option::is_some) {
+      return Ok((view, object_filter, names.map(|name| name.unwrap().to_owned())));
+    }
+  }
+  Err(Error::UnexpectedResponse {
+    expected: format!("a DOCUMENT row with a numeric ID and columns of types {bases:?}"),
+    actual: "no matching row returned by ViewDataGet".into(),
+  })
+}
+
 #[tokio::test]
 async fn document_view_rows_with_round_and_date_filters() {
   Backend::from_env()
     .await
     .session_commands(&fixtures::document_view_data_with_filters(), async |client, session| {
       let class_id = "DOCUMENT";
-      let views = client.class_views_get(&session.session_id, class_id).await?;
-      for view in views {
-        let columns = client.view_columns_get(&session.session_id, view.id).await?;
-        let column_alias = |base| {
-          columns
-            .iter()
-            .find(|column| column.base == base && !column.alias.is_empty())
-            .map(|column| column.alias.as_str())
-        };
-        let (Some(number_alias), Some(date_alias)) = (column_alias(ColumnBase::Number), column_alias(ColumnBase::Date))
-        else {
-          continue;
-        };
-        let rows: Vec<Row> = client
-          .view_data_get_cancelable(&ViewDataGetCancelable {
-            session_id: &session.session_id,
-            view_short_name: &view.short_name,
-            class_id,
-            user_filter: Some(UserFilter {
-              extra_filter: None,
-              filters: vec![Filter::And(vec![
-                Filter::Round(RoundFilter {
-                  column_name: number_alias,
-                  operator: ">=",
-                  value: Some("0"),
-                  precision: Some("2"),
-                }),
-                Filter::Or(vec![Filter::Date(DateFilter {
-                  column_name: date_alias,
-                  operator: ">=",
-                  value: Some("2000-01-01"),
-                  format: Some("YYYY-MM-DD"),
-                })]),
-              ])],
-            }),
-            ..Default::default()
-          })
-          .await?
-          .row;
-        for Row { row_item } in rows {
-          for RowItem { column_name, value } in row_item {
-            let _: (&str, &str) = (&column_name, &value);
-          }
+      let (view, object_filter, [number_name, date_name]) =
+        document_view_with_row_columns(client, &session.session_id, [ColumnBase::Number, ColumnBase::Date]).await?;
+      let rows: Vec<Row> = client
+        .view_data_get_cancelable(&ViewDataGetCancelable {
+          session_id: &session.session_id,
+          view_short_name: &view.short_name,
+          class_id,
+          object_filter: Some(object_filter),
+          rows_limit: Some(1),
+          user_filter: Some(UserFilter {
+            extra_filter: None,
+            filters: vec![Filter::And(vec![
+              Filter::Round(RoundFilter {
+                column_name: &number_name,
+                operator: ">=",
+                value: Some("0"),
+                precision: Some("2"),
+              }),
+              Filter::Or(vec![Filter::Date(DateFilter {
+                column_name: &date_name,
+                operator: ">=",
+                value: Some("01/01/2000 00:00:00"),
+                format: Some("DD/MM/YYYY HH24:MI:SS"),
+              })]),
+            ])],
+          }),
+          ..Default::default()
+        })
+        .await?
+        .row;
+      for Row { row_item } in rows {
+        for RowItem { column_name, value } in row_item {
+          let _: (&str, &str) = (&column_name, &value);
         }
-        return Ok(());
       }
-      Err(Error::UnexpectedResponse {
-        expected: "a DOCUMENT view with numeric and date column aliases".into(),
-        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
-      })
+      Ok(())
     })
     .await
     .unwrap();
@@ -316,89 +364,69 @@ async fn cancelable_column_statistics_uses_the_returned_job_id() {
     .await
     .session_commands(&fixtures::column_statistics_job(), async |client, session| {
       let session_id = &session.session_id;
-      for view in client.class_views_get(session_id, "DOCUMENT").await? {
-        let columns = client.view_columns_get(session_id, view.id).await?;
-        let Some(column) = columns
-          .iter()
-          .find(|column| column.base == ColumnBase::Number && !column.alias.is_empty())
-        else {
-          continue;
-        };
-        let mut stats = client
-          .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
-            session_id: Some(session_id),
-            class_id: Some("DOCUMENT"),
-            view_short_name: Some(&view.short_name),
-            column_name: Some(&column.alias),
-            ..Default::default()
-          })
-          .await?;
-        let _: Option<i32> = stats.next_ping_timeout;
-        if let Some(job) = stats.job {
-          stats = client.view_data_statistics_on_column_job_ping(session_id, job).await?;
-        }
-        let _: [Option<String>; 5] = [stats.average, stats.minimum, stats.maximum, stats.sum, stats.count];
-        return Ok(());
+      let (view, object_filter, [column_name]) =
+        document_view_with_row_columns(client, session_id, [ColumnBase::Number]).await?;
+      let mut stats = client
+        .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
+          session_id: Some(session_id),
+          class_id: Some("DOCUMENT"),
+          view_short_name: Some(&view.short_name),
+          column_name: Some(&column_name),
+          object_filter: Some(object_filter),
+          ..Default::default()
+        })
+        .await?;
+      let _: Option<i32> = stats.next_ping_timeout;
+      if let Some(job) = stats.job {
+        stats = client.view_data_statistics_on_column_job_ping(session_id, job).await?;
       }
-      Err(Error::UnexpectedResponse {
-        expected: "a DOCUMENT view with a numeric column alias".into(),
-        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
-      })
+      let _: [Option<String>; 5] = [stats.average, stats.minimum, stats.maximum, stats.sum, stats.count];
+      Ok(())
     })
     .await
     .unwrap();
 }
 
 #[rstest]
-#[case::unfiltered(false)]
-#[case::filtered(true)]
+#[case::without_user_filter(false)]
+#[case::with_user_filter(true)]
 #[tokio::test]
 async fn statistics_on_column_returns_optional_text_attributes(#[case] filtered: bool) {
   Backend::from_env()
     .await
     .session_commands(&fixtures::column_statistics(filtered), async |client, session| {
       let class_id = "DOCUMENT";
-      for view in client.class_views_get(&session.session_id, class_id).await? {
-        let columns = client.view_columns_get(&session.session_id, view.id).await?;
-        let Some(column) = columns
-          .iter()
-          .find(|column| column.base == ColumnBase::Number && !column.alias.is_empty())
-        else {
-          continue;
-        };
-        let StatisticsOnColumn {
-          average,
-          minimum,
-          maximum,
-          sum,
-          count,
-        } = client
-          .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
-            session_id: Some(&session.session_id),
-            class_id: Some(class_id),
-            view_short_name: Some(&view.short_name),
-            column_name: Some(&column.alias),
-            precision: filtered.then_some("2"),
-            use_archive_view: filtered.then_some(false),
-            user_filter: filtered.then(|| UserFilter {
-              extra_filter: None,
-              filters: vec![Filter::And(vec![Filter::Round(RoundFilter {
-                column_name: &column.alias,
-                operator: ">=",
-                value: Some("0"),
-                precision: Some("2"),
-              })])],
-            }),
-            ..Default::default()
-          })
-          .await?;
-        let _: [Option<String>; 5] = [average, minimum, maximum, sum, count];
-        return Ok(());
-      }
-      Err(Error::UnexpectedResponse {
-        expected: "a DOCUMENT view with a numeric column alias".into(),
-        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
-      })
+      let (view, object_filter, [column_name]) =
+        document_view_with_row_columns(client, &session.session_id, [ColumnBase::Number]).await?;
+      let StatisticsOnColumn {
+        average,
+        minimum,
+        maximum,
+        sum,
+        count,
+      } = client
+        .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
+          session_id: Some(&session.session_id),
+          class_id: Some(class_id),
+          view_short_name: Some(&view.short_name),
+          column_name: Some(&column_name),
+          object_filter: Some(object_filter),
+          precision: filtered.then_some("2"),
+          use_archive_view: filtered.then_some(false),
+          user_filter: filtered.then(|| UserFilter {
+            extra_filter: None,
+            filters: vec![Filter::And(vec![Filter::Round(RoundFilter {
+              column_name: &column_name,
+              operator: ">=",
+              value: Some("0"),
+              precision: Some("2"),
+            })])],
+          }),
+          ..Default::default()
+        })
+        .await?;
+      let _: [Option<String>; 5] = [average, minimum, maximum, sum, count];
+      Ok(())
     })
     .await
     .unwrap();
@@ -414,67 +442,84 @@ async fn sum_columns_returns_rows_or_job(#[case] command: &'static str, #[case] 
   Backend::from_env()
     .await
     .session_commands(&commands, async |client, session| {
-      let class_id = "DOCUMENT";
-      let views = client.class_views_get(&session.session_id, class_id).await?;
-      for view in views {
-        let columns = client.view_columns_get(&session.session_id, view.id).await?;
-        let column_alias = |base| {
-          columns
-            .iter()
-            .find(|column| column.base == base && !column.alias.is_empty())
-            .map(|column| column.alias.as_str())
-        };
-        let (Some(amount), Some(group)) = (column_alias(ColumnBase::Number), column_alias(ColumnBase::Date)) else {
-          continue;
-        };
-        let request = ViewDataSumColumnsGet {
-          session_id: Some(&session.session_id),
-          class_id: Some(class_id),
-          view_short_name: Some(&view.short_name),
-          group_by: Some(group),
+      let class_id = "DEPOSIT_PRIV";
+      let view_short_name = "VW_CRIT_DEPN_PLPLUS";
+      let group = "C_8";
+      let sample = client
+        .view_data_get(&ViewDataGet {
+          session_id: &session.session_id,
+          class_id,
+          view_short_name,
           use_archive_view: Some(false),
-          allow_timestamp_milliseconds: Some(true),
-          sum_columns: Some(SumColumns {
-            columns: vec![SumColumn {
-              name_in_view: Some(amount),
-              name_in_select: Some("TOTAL"),
-              precision: Some("2"),
-            }],
-          }),
-          group_columns: Some(GroupColumns {
-            columns: vec![GroupColumn {
-              name_in_view: Some(group),
-              name_in_select: Some(group),
-            }],
-          }),
+          rows_limit: Some(1),
           ..Default::default()
-        };
-        let rows: Vec<Row> = if command == "ViewDataSumColumnsGet" {
-          client.view_data_sum_columns_get(&request).await?
-        } else {
-          let result = client
-            .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(request))
-            .await?;
-          let _: (Option<i32>, Option<i32>) = (result.job, result.next_ping_timeout);
-          if result.job.is_some() && result.row.is_empty() {
-            return Ok(());
-          }
-          result.row
-        };
-        assert!(
-          !rows.is_empty(),
-          "expected aggregate rows from a populated DOCUMENT view"
-        );
-        for Row { row_item } in rows {
-          assert!(row_item.iter().any(|item| item.column_name == group));
-          assert!(row_item.iter().any(|item| item.column_name == "TOTAL"));
+        })
+        .await?;
+      let object_filter = sample
+        .first()
+        .and_then(row_object_filter)
+        .ok_or_else(|| Error::UnexpectedResponse {
+          expected: format!("a {class_id}.{view_short_name} row with a numeric ID"),
+          actual: "ViewDataGet returned no such row".into(),
+        })?;
+      let request = ViewDataSumColumnsGet {
+        session_id: Some(&session.session_id),
+        class_id: Some(class_id),
+        view_short_name: Some(view_short_name),
+        group_by: Some(group),
+        use_archive_view: Some(false),
+        allow_timestamp_milliseconds: Some(true),
+        filter: Some(ViewDataFilter {
+          session_id: Some(&session.session_id),
+          object_filter: Some(object_filter),
+          ..Default::default()
+        }),
+        sum_columns: Some(SumColumns {
+          columns: vec![
+            SumColumn {
+              name_in_view: Some("C_6"),
+              name_in_select: Some("TOTAL_C_6"),
+              precision: Some("2"),
+            },
+            SumColumn {
+              name_in_view: Some("C_7"),
+              name_in_select: Some("TOTAL_C_7"),
+              precision: Some("2"),
+            },
+          ],
+        }),
+        group_columns: Some(GroupColumns {
+          columns: vec![GroupColumn {
+            name_in_view: Some(group),
+            name_in_select: Some(group),
+          }],
+        }),
+      };
+      let rows: Vec<Row> = if command == "ViewDataSumColumnsGet" {
+        client.view_data_sum_columns_get(&request).await?
+      } else {
+        let result = client
+          .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(request))
+          .await?;
+        let _: (Option<i32>, Option<i32>) = (result.job, result.next_ping_timeout);
+        if result.job.is_some() && result.row.is_empty() {
+          return Ok(());
         }
-        return Ok(());
+        result.row
+      };
+      assert!(
+        !rows.is_empty(),
+        "expected aggregate rows from {class_id}.{view_short_name}"
+      );
+      for Row { row_item } in rows {
+        for column_name in [group, "TOTAL_C_6", "TOTAL_C_7"] {
+          assert!(
+            row_item.iter().any(|item| item.column_name == column_name),
+            "missing {column_name}"
+          );
+        }
       }
-      Err(Error::UnexpectedResponse {
-        expected: "a DOCUMENT view with numeric and date column aliases".into(),
-        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
-      })
+      Ok(())
     })
     .await
     .unwrap();

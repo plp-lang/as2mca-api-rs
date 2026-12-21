@@ -73,7 +73,7 @@ async fn object_values_history_get_decodes_history_collection(#[case] command: C
   let items: Vec<ValuesHistoryItem> = backend
     .session(Some(command), async |client, session| {
       client
-        .object_values_history_get(&session.session_id, 0, "USER", "NAME")
+        .object_values_history_get(&session.session_id, 0, "AC_FIN", "NAME")
         .await
     })
     .await

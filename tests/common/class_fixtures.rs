@@ -51,13 +51,13 @@ pub const VALUES_HISTORY_XML: &str = r#"<Response><ValuesHistory>
 
 pub const VALUES_HISTORY: Command<'static> = Command::new(
   "ObjectValuesHistoryGet",
-  &[("ObjectID", "0"), ("ClassID", "USER"), ("Qual", "NAME")],
+  &[("ObjectID", "0"), ("ClassID", "AC_FIN"), ("Qual", "NAME")],
   VALUES_HISTORY_XML,
 );
 
 pub const VALUES_HISTORY_EMPTY: Command<'static> = Command::new(
   "ObjectValuesHistoryGet",
-  &[("ObjectID", "0"), ("ClassID", "USER"), ("Qual", "NAME")],
+  &[("ObjectID", "0"), ("ClassID", "AC_FIN"), ("Qual", "NAME")],
   "<Response><ValuesHistory/></Response>",
 );
 
