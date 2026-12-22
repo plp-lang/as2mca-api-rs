@@ -1,11 +1,11 @@
 use as2mca_api::{
   client::Client,
-  error::Error,
+  error::{Error, Result},
   requests::{
-    ClassFilter, ClassInfo, DateFilter, Filter, GroupColumn, GroupColumns, ObjectFilter, RoundFilter, SumColumn,
-    SumColumns, UserFilter, ViewDataCountGet, ViewDataCountGetCancelable, ViewDataFilter, ViewDataGet,
-    ViewDataGetCancelable, ViewDataStatisticsOnColumnGet, ViewDataStatisticsOnColumnGetCancelable,
-    ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
+    ClassFilter, ClassInfo, DateFilter, Filter, GroupColumn, GroupColumns, ObjectFilter, ReferencingColumn,
+    ReferencingFilter, RoundFilter, SumColumn, SumColumns, UserFilter, ViewDataCountGet, ViewDataCountGetCancelable,
+    ViewDataFilter, ViewDataGet, ViewDataGetCancelable, ViewDataStatisticsOnColumnGet,
+    ViewDataStatisticsOnColumnGetCancelable, ViewDataSumColumnsGet, ViewDataSumColumnsGetCancelable,
   },
   responses::{Align, Column, ColumnBase, Invisible, Logging, Row, RowItem, StatisticsOnColumn, View},
 };
@@ -17,6 +17,147 @@ mod dual_backend;
 mod fixtures;
 
 use dual_backend::Backend;
+
+#[tokio::test]
+async fn view_data_commands_accept_referencing_filter() {
+  Backend::from_env()
+    .await
+    .session_commands(&fixtures::referencing_filter_commands(), async |client, session| {
+      let session_id = session.session_id.as_str();
+      let class_id = "ACCOUNT";
+      for view in client.class_views_get(session_id, class_id).await? {
+        let columns = client.view_columns_get(session_id, view.id).await?;
+        let reference = columns
+          .iter()
+          .find(|column| column.qual == "USER_OP" && !column.alias.is_empty());
+        let number = columns
+          .iter()
+          .find(|column| column.base == ColumnBase::Number && !column.alias.is_empty());
+        let (Some(reference), Some(number)) = (reference, number) else {
+          continue;
+        };
+        let view_short_name = view.short_name.as_str();
+        let referencing_filter = ReferencingFilter {
+          referencing_object_id: Some(0),
+          columns: vec![ReferencingColumn {
+            name: Some(&reference.alias),
+          }],
+        };
+        check_referencing_rows_and_counts(client, session_id, view_short_name, class_id, &referencing_filter).await?;
+        let column_name = Some(number.alias.as_str());
+        let StatisticsOnColumn { count, .. } = client
+          .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
+            session_id: Some(session_id),
+            view_short_name: Some(view_short_name),
+            class_id: Some(class_id),
+            column_name,
+            referencing_filter: Some(referencing_filter.clone()),
+            ..Default::default()
+          })
+          .await?;
+        let _: Option<String> = count;
+        let statistics = client
+          .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
+            session_id: Some(session_id),
+            view_short_name: Some(view_short_name),
+            class_id: Some(class_id),
+            column_name,
+            referencing_filter: Some(referencing_filter.clone()),
+            ..Default::default()
+          })
+          .await?;
+        let _: (Option<String>, Option<i32>, Option<i32>) =
+          (statistics.count, statistics.job, statistics.next_ping_timeout);
+        let sum_request = ViewDataSumColumnsGet {
+          session_id: Some(session_id),
+          view_short_name: Some(view_short_name),
+          class_id: Some(class_id),
+          filter: Some(ViewDataFilter {
+            referencing_filter: Some(referencing_filter),
+            ..Default::default()
+          }),
+          sum_columns: Some(SumColumns {
+            columns: vec![SumColumn {
+              name_in_view: column_name,
+              name_in_select: Some("TOTAL"),
+              ..Default::default()
+            }],
+          }),
+          ..Default::default()
+        };
+        let sums: Vec<Row> = client.view_data_sum_columns_get(&sum_request).await?;
+        let cancelable_sums = client
+          .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(sum_request))
+          .await?;
+        let _: (Option<i32>, Option<i32>) = (cancelable_sums.job, cancelable_sums.next_ping_timeout);
+        for Row { row_item } in sums.into_iter().chain(cancelable_sums.row) {
+          for RowItem { column_name, value } in row_item {
+            let _: (String, String) = (column_name, value);
+          }
+        }
+        return Ok(());
+      }
+      Err(Error::UnexpectedResponse {
+        expected: "an ACCOUNT view with a USER_OP column and a numeric column".into(),
+        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
+      })
+    })
+    .await
+    .unwrap();
+}
+
+async fn check_referencing_rows_and_counts(
+  client: &Client,
+  session_id: &str,
+  view_short_name: &str,
+  class_id: &str,
+  referencing_filter: &ReferencingFilter<'_>,
+) -> Result<()> {
+  let rows: Vec<Row> = client
+    .view_data_get(&ViewDataGet {
+      session_id,
+      view_short_name,
+      class_id,
+      referencing_filter: Some(referencing_filter.clone()),
+      ..Default::default()
+    })
+    .await?;
+  let cancelable = client
+    .view_data_get_cancelable(&ViewDataGetCancelable {
+      session_id,
+      view_short_name,
+      class_id,
+      referencing_filter: Some(referencing_filter.clone()),
+      ..Default::default()
+    })
+    .await?;
+  let _: (Option<i32>, Option<i32>) = (cancelable.job, cancelable.next_ping_timeout);
+  for Row { row_item } in rows.into_iter().chain(cancelable.row) {
+    for RowItem { column_name, value } in row_item {
+      let _: (String, String) = (column_name, value);
+    }
+  }
+  let _: Option<i64> = client
+    .view_data_count_get(&ViewDataCountGet {
+      session_id,
+      view_short_name,
+      class_id,
+      referencing_filter: Some(referencing_filter.clone()),
+      ..Default::default()
+    })
+    .await?;
+  let count = client
+    .view_data_count_get_cancelable(&ViewDataCountGetCancelable {
+      session_id,
+      view_short_name,
+      class_id,
+      referencing_filter: Some(referencing_filter.clone()),
+      ..Default::default()
+    })
+    .await?;
+  let _: (Option<i64>, Option<i32>, Option<i32>) = (count.value, count.job, count.next_ping_timeout);
+  Ok(())
+}
 
 #[test]
 fn job_request_accepts_an_omitted_session_id() {
@@ -252,12 +393,12 @@ async fn document_view_with_row_columns<const N: usize>(
       continue;
     };
     // Match C_<position> against the names returned alongside the object ID.
-    let names = bases.map(|base| {
+    let names = bases.each_ref().map(|base| {
       row.row_item.iter().find_map(|item| {
         let position = item.column_name.strip_prefix("C_")?.parse::<u32>().ok()?;
         columns
           .iter()
-          .any(|column| column.position == position && column.base == base)
+          .any(|column| column.position == position && &column.base == base)
           .then_some(item.column_name.as_str())
       })
     });

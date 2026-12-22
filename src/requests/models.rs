@@ -41,6 +41,9 @@ macro_rules! view_data_request {
         /// Пользовательский фильтр.
         #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
         pub user_filter: optional_nested(UserFilter),
+        /// Фильтр по ссылкам на исходный объект.
+        #[serde(rename = "ReferencingFilter", default, skip_serializing_if = "Option::is_none")]
+        pub referencing_filter: optional_nested(ReferencingFilter),
       }
     }
   };
@@ -81,6 +84,7 @@ macro_rules! view_data_rows_request {
         additional_filter_bind: None,
         object_filter: None,
         user_filter: None,
+        referencing_filter: None,
       }
     );
   };
@@ -183,6 +187,9 @@ macro_rules! view_data_statistics_request {
         /// Дополнительная привязка фильтра.
         #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
         pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+        /// Фильтр по ссылкам на исходный объект.
+        #[serde(rename = "ReferencingFilter", default, skip_serializing_if = "Option::is_none")]
+        pub referencing_filter: optional_nested(ReferencingFilter),
       }
     }
   };
@@ -1200,6 +1207,36 @@ macro_rules! request_models {
         /// Дополнительный фильтр.
         #[serde(rename = "AdditionalFilterBind", default, skip_serializing_if = "Option::is_none")]
         pub additional_filter_bind: optional_nested(AdditionalFilterBind),
+        /// Фильтр по ссылкам на исходный объект.
+        #[serde(rename = "ReferencingFilter", default, skip_serializing_if = "Option::is_none")]
+        pub referencing_filter: optional_nested(ReferencingFilter),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Фильтр строк, ссылающихся на исходный объект.
+      #[derive(Default)]
+      borrowed []
+      pub struct ReferencingFilter<'a> {
+        /// Идентификатор объекта, на который ссылаются строки.
+        #[serde(rename = "@ReferencingObjectID", default, skip_serializing_if = "Option::is_none")]
+        pub referencing_object_id: copy(Option<i64>),
+        /// Колонки представления, содержащие ссылки.
+        #[serde(rename = "ReferencingColumn", default, skip_serializing_if = "Vec::is_empty")]
+        pub columns: list(ReferencingColumn),
+      }
+    }
+
+    request_struct! {
+      $mode;
+      /// Колонка представления со ссылкой на исходный объект.
+      #[derive(Default)]
+      borrowed []
+      pub struct ReferencingColumn<'a> {
+        /// Имя колонки в представлении.
+        #[serde(rename = "@Name", default, skip_serializing_if = "Option::is_none")]
+        pub name: optional_text,
       }
     }
 

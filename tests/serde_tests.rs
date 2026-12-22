@@ -171,6 +171,7 @@ fn test_se_de_view_data_get_cancelable() {
       collection_filter: None,
       additional_filter_bind: None,
       object_filter: None,
+      referencing_filter: None,
       user_filter: Some(UserFilter {
         extra_filter: None,
         filters: vec![Filter::And(vec![Filter::CaseInsensitive(CaseInsensitiveFilter {

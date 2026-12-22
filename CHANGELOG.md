@@ -4,9 +4,13 @@
 
 ## [Unreleased]
 
+### Добавлено
+
+- `ReferencingFilter` и `ReferencingColumn` для выборки, подсчёта, статистики и сумм по объектам, ссылающимся на исходный объект. Фильтр поддерживают обычные и отменяемые запросы, включая модели `requests::owned`.
+
 ### Изменено
 
-- **Несовместимое изменение Rust API:** `MethodType`, `ReferenceType`, `Direction`, `ControlType`, `ColumnBase`, `Align`, `Invisible`, `Logging` и `BaseClassID` сохраняют неизвестные значения метаданных как `Unknown(String)`. Типы больше не реализуют `Copy`, а `Align` и `Invisible` нельзя привести к `u8` через `as`. XML-коды известных вариантов не изменились.
+- **Несовместимое изменение:** `MethodType`, `ReferenceType`, `Direction`, `ControlType`, `ColumnBase`, `Align`, `Invisible`, `Logging` и `BaseClassID` сохраняют неизвестные значения метаданных как `Unknown(String)`. Типы больше не реализуют `Copy`, а `Align` и `Invisible` нельзя привести к `u8` через `as`. XML-коды известных вариантов не изменились.
 
 ## [0.5.0] - 2026-12-19
 

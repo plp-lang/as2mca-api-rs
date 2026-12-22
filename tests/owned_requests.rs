@@ -1,8 +1,46 @@
 use as2mca_api::requests::{self, owned};
 use quick_xml::{de, se};
+use rstest::rstest;
 
 #[path = "common/xml.rs"]
 mod xml;
+
+#[rstest]
+#[case("ViewDataGet", false)]
+#[case("ViewDataGetCancelable", false)]
+#[case("ViewDataCountGet", false)]
+#[case("ViewDataCountGetCancelable", false)]
+#[case("ViewDataStatisticsOnColumnGet", false)]
+#[case("ViewDataStatisticsOnColumnGetCancelable", false)]
+#[case("ViewDataSumColumnsGet", true)]
+#[case("ViewDataSumColumnsGetCancelable", true)]
+fn view_data_requests_round_trip_referencing_filter(#[case] command: &str, #[case] nested: bool) {
+  let attributes = if matches!(command, "ViewDataGet" | "ViewDataGetCancelable") {
+    r#" SessionID="s" ViewShortName="v" ClassID="c" Hint="FIRST_ROWS" AllowTimestampMilliseconds="true""#
+  } else {
+    r#" SessionID="s" ViewShortName="v" ClassID="c""#
+  };
+  for filter in [
+    "",
+    "<ReferencingFilter/>",
+    concat!(
+      r#"<ReferencingFilter ReferencingObjectID="9000000000">"#,
+      r#"<ReferencingColumn Name="C_1"/><ReferencingColumn Name="A &amp; B"/><ReferencingColumn/>"#,
+      "</ReferencingFilter>",
+    ),
+  ] {
+    let children = if nested {
+      format!("<Filter>{filter}</Filter>")
+    } else {
+      filter.to_owned()
+    };
+    let expected = format!("<Request><{command}{attributes}>{children}</{command}></Request>");
+    let request: owned::Request = de::from_str(&expected).unwrap();
+    let borrowed = request.as_borrowed();
+    xml::assert_xml_eq(&se::to_string(&borrowed).unwrap(), &expected);
+    assert_eq!(borrowed.into_owned(), request);
+  }
+}
 
 #[test]
 fn object_history_requests_preserve_omitted_attributes() {

@@ -417,7 +417,7 @@
 | `AdditionalFilter`            | [`AdditionalFilter`](#xml-additionalfilter)                 | —                                  | `0..1`    |                                                             |
 | `AdditionalFilterBind`        | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | `Option<AdditionalFilterBind<'a>>` | `0..1`    | Дополнительный фильтр. |
 | `HierarchyFilter`             | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —                                  | `0..1`    |                                                             |
-| `ReferencingFilter`           | [`ReferencingFilter`](#xml-referencingfilter)               | —                                  | `0..1`    |                                                             |
+| `ReferencingFilter`           | [`ReferencingFilter`](#xml-referencingfilter)               | `Option<ReferencingFilter<'a>>`    | `0..1`    | Фильтр по ссылкам на исходный объект. |
 | `ArbitraryFilter`             | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —                                  | `0..1`    |                                                             |
 | `ArbitraryFilterBind`         | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —                                  | `0..1`    |                                                             |
 | `ObjectsCheckFilter`          | контейнер                                                   | —                                  | `0..1`    |                                                             |
@@ -592,7 +592,7 @@
 | `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —                                  | `0..1`    |                                     |
 | `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | `Option<AdditionalFilterBind<'a>>` | `0..1`    | Дополнительный фильтр. |
 | `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —                                  | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —                                  | `0..1`    |                                     |
+| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | `Option<ReferencingFilter<'a>>`    | `0..1`    | Фильтр по ссылкам на исходный объект. |
 | `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —                                  | `0..1`    |                                     |
 | `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —                                  | `0..1`    |                                     |
 | `ObjectsCheckFilter`        | контейнер                                                   | —                                  | `0..1`    |                                     |
@@ -867,8 +867,8 @@
 Возвращает статистику по колонке.
 
 Rust: [`Client::view_data_statistics_on_column_get`](../../src/client.rs).
-Использует существующие фильтры `CollectionFilter`, `ObjectFilter`, `ClassFilter`,
-`UserFilter` и `AdditionalFilterBind`.
+Поддерживает фильтры `CollectionFilter`, `ObjectFilter`, `ClassFilter`,
+`UserFilter`, `AdditionalFilterBind` и `ReferencingFilter`.
 
 **Запрос**
 
@@ -2081,6 +2081,8 @@ pub struct ViewDataGetCancelable<'a> {
   pub object_filter: Option<ObjectFilter>,
   #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
   pub user_filter: Option<UserFilter<'a>>,
+  #[serde(rename = "ReferencingFilter", default, skip_serializing_if = "Option::is_none")]
+  pub referencing_filter: Option<ReferencingFilter<'a>>,
 }
 ```
 
@@ -2101,7 +2103,7 @@ pub struct ViewDataGetCancelable<'a> {
 | `AdditionalFilter`            | [`AdditionalFilter`](#xml-additionalfilter)                 | —                                  | `0..1`    |                                                             |
 | `AdditionalFilterBind`        | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | `Option<AdditionalFilterBind<'a>>` | `0..1`    | Дополнительный фильтр. |
 | `HierarchyFilter`             | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —                                  | `0..1`    |                                                             |
-| `ReferencingFilter`           | [`ReferencingFilter`](#xml-referencingfilter)               | —                                  | `0..1`    |                                                             |
+| `ReferencingFilter`           | [`ReferencingFilter`](#xml-referencingfilter)               | `Option<ReferencingFilter<'a>>`    | `0..1`    | Фильтр по ссылкам на исходный объект. |
 | `ArbitraryFilter`             | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —                                  | `0..1`    |                                                             |
 | `ArbitraryFilterBind`         | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —                                  | `0..1`    |                                                             |
 | `ObjectsCheckFilter`          | контейнер                                                   | —                                  | `0..1`    |                                                             |
@@ -2238,6 +2240,8 @@ pub struct ViewDataCountGetCancelable<'a> {
   pub object_filter: Option<ObjectFilter>,
   #[serde(rename = "UserFilter", default, skip_serializing_if = "Option::is_none")]
   pub user_filter: Option<UserFilter<'a>>,
+  #[serde(rename = "ReferencingFilter", default, skip_serializing_if = "Option::is_none")]
+  pub referencing_filter: Option<ReferencingFilter<'a>>,
 }
 ```
 
@@ -2255,7 +2259,7 @@ pub struct ViewDataCountGetCancelable<'a> {
 | `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —                                  | `0..1`    |                                     |
 | `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | `Option<AdditionalFilterBind<'a>>` | `0..1`    | Дополнительный фильтр. |
 | `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —                                  | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —                                  | `0..1`    |                                     |
+| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | `Option<ReferencingFilter<'a>>`    | `0..1`    | Фильтр по ссылкам на исходный объект. |
 | `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —                                  | `0..1`    |                                     |
 | `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —                                  | `0..1`    |                                     |
 | `ObjectsCheckFilter`        | контейнер                                                   | —                                  | `0..1`    |                                     |
@@ -2385,8 +2389,8 @@ Rust: [`responses::Count`](../../src/responses.rs).
 ```
 
 Для запросов сумм Rust использует [`requests::ViewDataFilter`](../../src/requests/models.rs).
-В нём доступны `SessionID`, `CollectionFilter`, `ObjectFilter`, `ClassFilter`, `UserFilter`
-и `AdditionalFilterBind`. При чтении XML вложенные элементы `Filter`, которых нет в этом
+В нём доступны `SessionID`, `CollectionFilter`, `ObjectFilter`, `ClassFilter`, `UserFilter`,
+`AdditionalFilterBind` и `ReferencingFilter`. При чтении XML вложенные элементы `Filter`, которых нет в этом
 списке, приводят к ошибке. Перечисление `requests::Filter` ниже описывает условия внутри `UserFilter`.
 
 ```rust
@@ -2422,7 +2426,7 @@ pub enum Filter<'a> {
 | `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                       |
 | `AdditionalFilterBind`      | [`AdditionalFilterBind`](#xml-additionalfilterbind)         | —        | `0..1`    |                       |
 | `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                       |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                       |
+| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | `Option<ReferencingFilter<'a>>` | `0..1` | Фильтр по ссылкам на исходный объект. |
 | `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                       |
 | `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                       |
 | `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                       |
@@ -2630,7 +2634,7 @@ Rust: [`requests::ViewDataStatisticsOnColumnGet`](../../src/requests/models.rs).
 | `AdditionalFilter`          | [`AdditionalFilter`](#xml-additionalfilter)                 | —        | `0..1`    |                                     |
 | `AdditionalFilterBind`       | [`AdditionalFilterBind`](#xml-additionalfilterbind) | `Option<AdditionalFilterBind>` | `0..1` | |
 | `HierarchyFilter`           | [`HierarchyFilter`](#xml-hierarchyfilter)                   | —        | `0..1`    |                                     |
-| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | —        | `0..1`    |                                     |
+| `ReferencingFilter`         | [`ReferencingFilter`](#xml-referencingfilter)               | `Option<ReferencingFilter<'a>>` | `0..1` | Фильтр по ссылкам на исходный объект. |
 | `ArbitraryFilter`           | [`ArbitraryFilter`](#xml-arbitraryfilter)                   | —        | `0..1`    |                                     |
 | `ArbitraryFilterBind`       | [`ArbitraryFilterBind`](#xml-arbitraryfilterbind)           | —        | `0..1`    |                                     |
 | `ObjectsCheckFilter`        | контейнер                                                   | —        | `0..1`    |                                     |
@@ -3345,31 +3349,42 @@ pub struct ObjectFilter {
 ### `ReferencingColumn`
 
 ```xml
-<ReferencingColumn Name="text"/>
+<ReferencingColumn Name="C_1"/>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: `requests::ReferencingColumn` и `requests::owned::ReferencingColumn`.
 
-| XML     | Тип XML  | Тип Rust | Кратность | Назначение / формат |
-| ------- | -------- | -------- | :-------: | ------------------- |
-| `@Name` | `string` | —        | `0..1`    |                     |
+| XML     | Тип XML  | Тип Rust       | Кратность | Назначение / формат |
+| ------- | -------- | -------------- | :-------: | ------------------- |
+| `@Name` | `string` | `Option<&str>` | `0..1`    | Имя колонки со ссылкой в выбранном представлении. Во владеющем типе — `Option<String>`. |
 
 <a name="xml-referencingfilter"></a>
 
 ### `ReferencingFilter`
 
 ```xml
-<ReferencingFilter ReferencingObjectID="text">
-  <ReferencingColumn><!-- структура: ReferencingColumn --></ReferencingColumn>
+<ReferencingFilter ReferencingObjectID="42">
+  <ReferencingColumn Name="C_1"/>
 </ReferencingFilter>
 ```
 
-Отдельного типа в библиотеке нет.
+Rust: `requests::ReferencingFilter` и `requests::owned::ReferencingFilter`.
+Для обычных и отменяемых запросов строк, подсчёта и статистики задайте
+`referencing_filter` непосредственно в структуре команды. Для сумм задайте его
+в `ViewDataFilter`, вложенном в `filter`. При `None` элемент `ReferencingFilter`
+не передаётся.
 
-| XML                    | Тип XML                                       | Тип Rust | Кратность | Назначение / формат |
-| ---------------------- | --------------------------------------------- | -------- | :-------: | ------------------- |
-| `@ReferencingObjectID` | `string`                                      | —        | `0..1`    |                     |
-| `ReferencingColumn`    | [`ReferencingColumn`](#xml-referencingcolumn) | —        | `0..*`    |                     |
+В [`ObjectBackwardReferencesGet`](objects.md#objectbackwardreferencesget)
+передайте ID исходного объекта. Из ответа возьмите `ClassID` ссылающегося класса
+и `Qual` реквизита ссылки. Выберите представление этого класса и найдите нужную
+колонку по `Qual` в ответе `ViewColumnsGet`. В `ReferencingColumn.Name`
+передаётся имя колонки в представлении (например, `C_1`), а в
+`ReferencingObjectID` — тот же ID исходного объекта.
+
+| XML                    | Тип XML                                       | Тип Rust                 | Кратность | Назначение / формат |
+| ---------------------- | --------------------------------------------- | ------------------------ | :-------: | ------------------- |
+| `@ReferencingObjectID` | `string`                                      | `Option<i64>`            | `0..1`    | ID объекта, на который ссылаются строки. |
+| `ReferencingColumn`    | [`ReferencingColumn`](#xml-referencingcolumn) | `Vec<ReferencingColumn>` | `0..*`    | Колонки со ссылками. |
 
 <a name="xml-roundfilter"></a>
 

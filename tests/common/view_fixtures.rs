@@ -329,3 +329,63 @@ pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 
     ),
   ]
 }
+
+pub fn referencing_filter_commands() -> Vec<Command<'static>> {
+  const VIEW: &[(&str, &str)] = &[("ViewShortName", "VW_LIST"), ("ClassID", "ACCOUNT")];
+  const FILTER: &str =
+    r#"<ReferencingFilter ReferencingObjectID="0"><ReferencingColumn Name="C_1"/></ReferencingFilter>"#;
+  const SUM_FILTER: &str = concat!(
+    r#"<Filter><ReferencingFilter ReferencingObjectID="0"><ReferencingColumn Name="C_1"/></ReferencingFilter></Filter>"#,
+    r#"<SumColumns><SumColumn NameInView="C_2" NameInSelect="TOTAL"/></SumColumns>"#,
+  );
+  const ROW_ATTRIBUTES: &[(&str, &str)] = &[
+    ("ViewShortName", "VW_LIST"),
+    ("ClassID", "ACCOUNT"),
+    ("Hint", "FIRST_ROWS"),
+    ("AllowTimestampMilliseconds", "true"),
+    ("RowsLimit", "10"),
+  ];
+  const STAT_ATTRIBUTES: &[(&str, &str)] = &[
+    ("ViewShortName", "VW_LIST"),
+    ("ClassID", "ACCOUNT"),
+    ("ColumnName", "C_2"),
+  ];
+  const ACCOUNT_COLUMNS: &str = r#"<Response><Columns>
+    <Column Name="Creator" Width="100" Align="0" Position="1" Qual="USER_OP" Alias="C_1"
+      Base="REFERENCE" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"/>
+    <Column Name="Amount" Width="100" Align="0" Position="2" Qual="AMOUNT" Alias="C_2"
+      Base="NUMBER" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"/>
+  </Columns></Response>"#;
+  vec![
+    Command::new("ClassViewsGet", &[("ClassID", "ACCOUNT")], VIEWS),
+    Command::new("ViewColumnsGet", &[("ViewID", "413")], ACCOUNT_COLUMNS),
+    Command::new("ViewDataGet", ROW_ATTRIBUTES, "<Response><Rows/></Response>").with_children(FILTER),
+    Command::new(
+      "ViewDataGetCancelable",
+      ROW_ATTRIBUTES,
+      "<Response><ViewData/></Response>",
+    )
+    .with_children(FILTER),
+    Command::new("ViewDataCountGet", VIEW, r#"<Response><Count Value="0"/></Response>"#).with_children(FILTER),
+    Command::new(
+      "ViewDataCountGetCancelable",
+      VIEW,
+      r#"<Response><CountCancelable Value="0"/></Response>"#,
+    )
+    .with_children(FILTER),
+    Command::new("ViewDataStatisticsOnColumnGet", STAT_ATTRIBUTES, COUNT_ONLY_STATISTICS).with_children(FILTER),
+    Command::new(
+      "ViewDataStatisticsOnColumnGetCancelable",
+      STAT_ATTRIBUTES,
+      r#"<Response><StatisticsOnColumnCancelable Count="0"/></Response>"#,
+    )
+    .with_children(FILTER),
+    Command::new("ViewDataSumColumnsGet", VIEW, "<Response><Rows/></Response>").with_children(SUM_FILTER),
+    Command::new(
+      "ViewDataSumColumnsGetCancelable",
+      VIEW,
+      "<Response><ViewData/></Response>",
+    )
+    .with_children(SUM_FILTER),
+  ]
+}
