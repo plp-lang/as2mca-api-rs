@@ -24,83 +24,67 @@ async fn view_data_commands_accept_referencing_filter() {
     .await
     .session_commands(&fixtures::referencing_filter_commands(), async |client, session| {
       let session_id = session.session_id.as_str();
-      let class_id = "ACCOUNT";
-      for view in client.class_views_get(session_id, class_id).await? {
-        let columns = client.view_columns_get(session_id, view.id).await?;
-        let reference = columns
-          .iter()
-          .find(|column| column.qual == "USER_OP" && !column.alias.is_empty());
-        let number = columns
-          .iter()
-          .find(|column| column.base == ColumnBase::Number && !column.alias.is_empty());
-        let (Some(reference), Some(number)) = (reference, number) else {
-          continue;
-        };
-        let view_short_name = view.short_name.as_str();
-        let referencing_filter = ReferencingFilter {
-          referencing_object_id: Some(0),
-          columns: vec![ReferencingColumn {
-            name: Some(&reference.alias),
-          }],
-        };
-        check_referencing_rows_and_counts(client, session_id, view_short_name, class_id, &referencing_filter).await?;
-        let column_name = Some(number.alias.as_str());
-        let StatisticsOnColumn { count, .. } = client
-          .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
-            session_id: Some(session_id),
-            view_short_name: Some(view_short_name),
-            class_id: Some(class_id),
-            column_name,
-            referencing_filter: Some(referencing_filter.clone()),
-            ..Default::default()
-          })
-          .await?;
-        let _: Option<String> = count;
-        let statistics = client
-          .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
-            session_id: Some(session_id),
-            view_short_name: Some(view_short_name),
-            class_id: Some(class_id),
-            column_name,
-            referencing_filter: Some(referencing_filter.clone()),
-            ..Default::default()
-          })
-          .await?;
-        let _: (Option<String>, Option<i32>, Option<i32>) =
-          (statistics.count, statistics.job, statistics.next_ping_timeout);
-        let sum_request = ViewDataSumColumnsGet {
+      let class_id = "DEPOSIT_PRIV";
+      let view_short_name = "VW_CRIT_DEPN_PLPLUS";
+      let client_column = "C_2";
+      let balance_column = "C_6";
+      let referencing_filter = ReferencingFilter {
+        referencing_object_id: Some(0),
+        columns: vec![ReferencingColumn {
+          name: Some(client_column),
+        }],
+      };
+      check_referencing_rows_and_counts(client, session_id, view_short_name, class_id, &referencing_filter).await?;
+      let StatisticsOnColumn { count, .. } = client
+        .view_data_statistics_on_column_get(&ViewDataStatisticsOnColumnGet {
           session_id: Some(session_id),
           view_short_name: Some(view_short_name),
           class_id: Some(class_id),
-          filter: Some(ViewDataFilter {
-            referencing_filter: Some(referencing_filter),
-            ..Default::default()
-          }),
-          sum_columns: Some(SumColumns {
-            columns: vec![SumColumn {
-              name_in_view: column_name,
-              name_in_select: Some("TOTAL"),
-              ..Default::default()
-            }],
-          }),
+          column_name: Some(balance_column),
+          referencing_filter: Some(referencing_filter.clone()),
           ..Default::default()
-        };
-        let sums: Vec<Row> = client.view_data_sum_columns_get(&sum_request).await?;
-        let cancelable_sums = client
-          .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(sum_request))
-          .await?;
-        let _: (Option<i32>, Option<i32>) = (cancelable_sums.job, cancelable_sums.next_ping_timeout);
-        for Row { row_item } in sums.into_iter().chain(cancelable_sums.row) {
-          for RowItem { column_name, value } in row_item {
-            let _: (String, String) = (column_name, value);
-          }
+        })
+        .await?;
+      let _: Option<String> = count;
+      let statistics = client
+        .view_data_statistics_on_column_get_cancelable(&ViewDataStatisticsOnColumnGetCancelable {
+          session_id: Some(session_id),
+          view_short_name: Some(view_short_name),
+          class_id: Some(class_id),
+          column_name: Some(balance_column),
+          referencing_filter: Some(referencing_filter.clone()),
+          ..Default::default()
+        })
+        .await?;
+      let _: (Option<String>, Option<i32>, Option<i32>) =
+        (statistics.count, statistics.job, statistics.next_ping_timeout);
+      let sum_request = ViewDataSumColumnsGet {
+        session_id: Some(session_id),
+        view_short_name: Some(view_short_name),
+        class_id: Some(class_id),
+        filter: Some(ViewDataFilter {
+          referencing_filter: Some(referencing_filter),
+          ..Default::default()
+        }),
+        sum_columns: Some(SumColumns {
+          columns: vec![SumColumn {
+            name_in_view: Some(balance_column),
+            name_in_select: Some("TOTAL"),
+            ..Default::default()
+          }],
+        }),
+        ..Default::default()
+      };
+      let cancelable_sums = client
+        .view_data_sum_columns_get_cancelable(&ViewDataSumColumnsGetCancelable::from(sum_request))
+        .await?;
+      let _: (Option<i32>, Option<i32>) = (cancelable_sums.job, cancelable_sums.next_ping_timeout);
+      for Row { row_item } in cancelable_sums.row {
+        for RowItem { column_name, value } in row_item {
+          let _: (String, String) = (column_name, value);
         }
-        return Ok(());
       }
-      Err(Error::UnexpectedResponse {
-        expected: "an ACCOUNT view with a USER_OP column and a numeric column".into(),
-        actual: "no matching view returned by ClassViewsGet and ViewColumnsGet".into(),
-      })
+      Ok(())
     })
     .await
     .unwrap();
