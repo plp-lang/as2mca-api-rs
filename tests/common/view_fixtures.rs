@@ -281,62 +281,45 @@ pub const fn column_statistics(filtered: bool) -> [Command<'static>; 5] {
   [views, first_columns, second_columns, sample, command]
 }
 
-pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 2] {
-  const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="C_8" Value="Example group"/>
-    <RowItem ColumnName="TOTAL_C_6" Value="1.25"/><RowItem ColumnName="TOTAL_C_7" Value="2.50"/>
+pub fn sum_columns(command: &'static str, response: &str) -> [Command<'static>; 1] {
+  const ROWS: &str = r#"<Response><Rows><Row><RowItem ColumnName="G0" Value="Example group"/>
+    <RowItem ColumnName="SU0" Value="1.25"/><RowItem ColumnName="SU1" Value="2.50"/>
   </Row></Rows></Response>"#;
-  const VIEW_DATA: &str = r#"<Response><ViewData><Row><RowItem ColumnName="C_8" Value="Example group"/>
-    <RowItem ColumnName="TOTAL_C_6" Value="1.25"/><RowItem ColumnName="TOTAL_C_7" Value="2.50"/>
+  const VIEW_DATA: &str = r#"<Response><ViewData><Row><RowItem ColumnName="G0" Value="Example group"/>
+    <RowItem ColumnName="SU0" Value="1.25"/><RowItem ColumnName="SU1" Value="2.50"/>
   </Row></ViewData></Response>"#;
-  [
-    Command::new(
-      "ViewDataGet",
-      &[
-        ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
-        ("ClassID", "DEPOSIT_PRIV"),
-        ("Hint", "FIRST_ROWS"),
-        ("AllowTimestampMilliseconds", "true"),
-        ("RowsLimit", "1"),
-        ("UseArchiveView", "false"),
-      ],
-      r#"<Response><Rows><Row><RowItem ColumnName="ID" Value="123"/>
-        <RowItem ColumnName="C_6" Value="1.25"/><RowItem ColumnName="C_7" Value="2.50"/>
-        <RowItem ColumnName="C_8" Value="Example group"/></Row></Rows></Response>"#,
-    ),
-    Command::new(
-      command,
-      &[
-        ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
-        ("ClassID", "DEPOSIT_PRIV"),
-        ("GroupBy", "C_8"),
-        ("UseArchiveView", "false"),
-        ("AllowTimestampMilliseconds", "true"),
-      ],
-      match response {
-        "Rows" => ROWS,
-        "ViewData" => VIEW_DATA,
-        "pending" => r#"<Response><ViewData Job="1" NextPingTimeout="1"/></Response>"#,
-        _ => unreachable!("unexpected sum response fixture"),
-      },
-    )
-    .with_children(
-      r#"<Filter SessionID="0123456789abcdef0123456789abcdef"><ObjectFilter ObjectID="123"/></Filter>
-        <SumColumns>
-          <SumColumn NameInView="C_6" NameInSelect="TOTAL_C_6" Precision="2"/>
-          <SumColumn NameInView="C_7" NameInSelect="TOTAL_C_7" Precision="2"/>
-        </SumColumns>
-        <GroupColumns><GroupColumn NameInView="C_8" NameInSelect="C_8"/></GroupColumns>"#,
-    ),
-  ]
+  [Command::new(
+    command,
+    &[
+      ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
+      ("ClassID", "DEPOSIT_PRIV"),
+      ("GroupBy", "C_15"),
+      ("AllowTimestampMilliseconds", "true"),
+    ],
+    match response {
+      "Rows" => ROWS,
+      "ViewData" => VIEW_DATA,
+      "pending" => r#"<Response><ViewData Job="1" NextPingTimeout="1"/></Response>"#,
+      _ => unreachable!("unexpected sum response fixture"),
+    },
+  )
+  .with_children(
+    r#"<Filter><ClassFilter><ClassInfo ClassID="DEPOSIT_PRIV"/></ClassFilter></Filter>
+      <SumColumns>
+        <SumColumn NameInView="C_6" NameInSelect="SU0" Precision="2"/>
+        <SumColumn NameInView="C_7" NameInSelect="SU1" Precision="2"/>
+      </SumColumns>
+      <GroupColumns><GroupColumn NameInView="C_15" NameInSelect="G0"/></GroupColumns>"#,
+  )]
 }
 
-pub const fn referencing_filter_commands() -> [Command<'static>; 8] {
+pub const fn referencing_filter_commands() -> [Command<'static>; 7] {
   const VIEW: &[(&str, &str)] = &[("ViewShortName", "VW_CRIT_DEPN_PLPLUS"), ("ClassID", "DEPOSIT_PRIV")];
   const FILTER: &str =
     r#"<ReferencingFilter ReferencingObjectID="0"><ReferencingColumn Name="C_2"/></ReferencingFilter>"#;
   const SUM_FILTER: &str = concat!(
     r#"<Filter><ReferencingFilter ReferencingObjectID="0"><ReferencingColumn Name="C_2"/></ReferencingFilter></Filter>"#,
-    r#"<SumColumns><SumColumn NameInView="C_4" NameInSelect="TOTAL"/></SumColumns>"#,
+    r#"<SumColumns><SumColumn NameInView="C_6" NameInSelect="TOTAL"/></SumColumns>"#,
   );
   const ROW_ATTRIBUTES: &[(&str, &str)] = &[
     ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
@@ -348,7 +331,7 @@ pub const fn referencing_filter_commands() -> [Command<'static>; 8] {
   const STAT_ATTRIBUTES: &[(&str, &str)] = &[
     ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
     ("ClassID", "DEPOSIT_PRIV"),
-    ("ColumnName", "C_4"),
+    ("ColumnName", "C_6"),
   ];
   [
     Command::new("ViewDataGet", ROW_ATTRIBUTES, "<Response><Rows/></Response>").with_children(FILTER),
@@ -372,7 +355,6 @@ pub const fn referencing_filter_commands() -> [Command<'static>; 8] {
       r#"<Response><StatisticsOnColumnCancelable Count="0"/></Response>"#,
     )
     .with_children(FILTER),
-    Command::new("ViewDataSumColumnsGet", VIEW, "<Response><Rows/></Response>").with_children(SUM_FILTER),
     Command::new(
       "ViewDataSumColumnsGetCancelable",
       VIEW,
