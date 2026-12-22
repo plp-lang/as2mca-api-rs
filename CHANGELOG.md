@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Добавлено
 
 - `ReferencingFilter` и `ReferencingColumn` для выборки, подсчёта, статистики и сумм по объектам, ссылающимся на исходный объект. Фильтр поддерживают обычные и отменяемые запросы, включая модели `requests::owned`.
@@ -11,9 +13,10 @@
 
 ### Изменено
 
-- `MethodType`, `ReferenceType`, `Direction`, `ControlType`, `ColumnBase`, `Align`, `Invisible`, `Logging` и `BaseClassID` сохраняют неизвестные значения метаданных как `Unknown(String)`. Типы больше не реализуют `Copy`, а `Align` и `Invisible` нельзя привести к `u8` через `as`. XML-коды известных вариантов не изменились.
-- `Client::object_backward_references_get` и `Client::object_class_and_archive_key_get` принимают ссылки на `ObjectBackwardReferencesGet` и `ObjectClassAndArchiveKeyGet` вместо отдельных аргументов.
-- Поля `BackwardReference` теперь имеют тип `Option<String>`. `BackwardReferences` собирает только элементы `BackwardReference`; при их отсутствии список пуст.
+- **Несовместимое изменение:** `MethodType`, `ReferenceType`, `Direction`, `ControlType`, `ColumnBase`, `Align`, `Invisible`, `Logging` и `BaseClassID` сохраняют неизвестные значения метаданных как `Unknown(String)`. Типы больше не реализуют `Copy`, а `Align` и `Invisible` нельзя привести к `u8` через `as`. XML-коды известных вариантов не изменились.
+- **Несовместимое изменение:** `Client::object_backward_references_get` и `Client::object_class_and_archive_key_get` принимают ссылки на `ObjectBackwardReferencesGet` и `ObjectClassAndArchiveKeyGet` вместо отдельных аргументов.
+- **Несовместимое изменение:** поля `BackwardReference` теперь имеют тип `Option<String>`. `BackwardReferences` собирает только элементы `BackwardReference`; при их отсутствии список пуст.
+- Обновлены зависимости `quick-xml` и `tokio`.
 
 ## [0.5.0] - 2026-12-19
 

@@ -1,10 +1,10 @@
 [package]
 name = "as2mca-api"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 authors = ["Falldot <fe.offep@gmail.com>"]
 readme = "README.md"
-description = "Aplication Server 2MCA API HTTP Client"
+description = "Application Server 2MCA API HTTP Client"
 license = "MIT"
 repository = "https://github.com/plp-lang/as2mca-api-rs"
 categories = [
