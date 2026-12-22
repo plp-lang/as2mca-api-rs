@@ -18,6 +18,70 @@ use serde::{Deserialize, Serialize};
 
 use crate::serde_helpers::{empty_string_as_none, string_as_bool, string_as_option_bool};
 
+macro_rules! xml_string_enum {
+  (
+    $(#[$type_doc:meta])*
+    pub enum $name:ident {
+      $($(#[$variant_doc:meta])* $variant:ident => $code:literal,)+
+    }
+  ) => {
+    $(#[$type_doc])*
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum $name {
+      $($(#[$variant_doc])* $variant,)+
+      /// Нераспознанное значение XML, сохранённое без изменений.
+      Unknown(String),
+    }
+
+    impl $name {
+      /// Возвращает строковое значение для XML.
+      #[must_use]
+      pub fn as_str(&self) -> &str {
+        match self {
+          $(Self::$variant => $code,)+
+          Self::Unknown(value) => value,
+        }
+      }
+
+      /// Возвращает `true`, если значение не распознано.
+      #[must_use]
+      pub const fn is_unknown(&self) -> bool {
+        matches!(self, Self::Unknown(_))
+      }
+    }
+
+    impl From<String> for $name {
+      fn from(value: String) -> Self {
+        match value.as_str() {
+          $($code => Self::$variant,)+
+          _ => Self::Unknown(value),
+        }
+      }
+    }
+
+    impl From<&str> for $name {
+      fn from(value: &str) -> Self {
+        match value {
+          $($code => Self::$variant,)+
+          _ => Self::Unknown(value.to_owned()),
+        }
+      }
+    }
+
+    impl Serialize for $name {
+      fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+      }
+    }
+
+    impl<'de> Deserialize<'de> for $name {
+      fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(Self::from)
+      }
+    }
+  };
+}
+
 /// Базовая обертка XML-ответа от сервера.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename = "Response")]
@@ -603,33 +667,26 @@ pub struct Method {
   pub report_template: Option<String>,
 }
 
-/// Тип операции.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MethodType {
-  /// `C` — конструктор.
-  #[serde(rename = "C")]
-  Constructor,
-  /// `G` — списочная операция.
-  #[serde(rename = "G")]
-  Batch,
-  /// `M` — простая операция.
-  #[serde(rename = "M")]
-  Method,
-  /// `R` — отчёт.
-  #[serde(rename = "R")]
-  Report,
-  /// `S` — групповая операция.
-  #[serde(rename = "S")]
-  Group,
-  /// `Y` — деструктор.
-  #[serde(rename = "Y")]
-  Destructor,
-  /// `O` — выбор.
-  #[serde(rename = "O")]
-  Choice,
-  /// `P` — печать.
-  #[serde(rename = "P")]
-  Print,
+xml_string_enum! {
+  /// Тип операции.
+  pub enum MethodType {
+    /// `C` — конструктор.
+    Constructor => "C",
+    /// `G` — списочная операция.
+    Batch => "G",
+    /// `M` — простая операция.
+    Method => "M",
+    /// `R` — отчёт.
+    Report => "R",
+    /// `S` — групповая операция.
+    Group => "S",
+    /// `Y` — деструктор.
+    Destructor => "Y",
+    /// `O` — выбор.
+    Choice => "O",
+    /// `P` — печать.
+    Print => "P",
+  }
 }
 
 /// Список операций.
@@ -674,35 +731,30 @@ pub struct MethodParameter {
   pub default_value: Option<String>,
 }
 
-/// Тип ссылки.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ReferenceType {
-  /// default
-  #[serde(rename = "D")]
-  Default,
-  /// `table of`
-  #[serde(rename = "T")]
-  TableOf,
-  /// `ref`
-  #[serde(rename = "R")]
-  Ref,
+xml_string_enum! {
+  /// Тип ссылки.
+  pub enum ReferenceType {
+    /// default
+    Default => "D",
+    /// `table of`
+    TableOf => "T",
+    /// `ref`
+    Ref => "R",
+  }
 }
 
-/// Направление параметра.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Direction {
-  /// `default`
-  #[serde(rename = "D")]
-  Default,
-  /// `in`
-  #[serde(rename = "I")]
-  In,
-  /// `in out`
-  #[serde(rename = "B")]
-  InOut,
-  /// `out`
-  #[serde(rename = "O")]
-  Out,
+xml_string_enum! {
+  /// Направление параметра.
+  pub enum Direction {
+    /// `default`
+    Default => "D",
+    /// `in`
+    In => "I",
+    /// `in out`
+    InOut => "B",
+    /// `out`
+    Out => "O",
+  }
 }
 
 /// Список входных параметров.
@@ -811,31 +863,31 @@ pub struct Control {
   pub tips: Option<String>,
 }
 
-/// Тип элемента формы
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum ControlType {
-  Form,
-  Label,
-  Text,
-  Object,
-  Check,
-  Button,
-  Subform,
-  Line,
-  Memo,
-  Frame,
-  Date,
-  Variant,
-  Array,
-  Panel,
-  Combo,
-  Number,
-  Depend,
-  Tabbed,
-  Grid,
-  Gridcol,
-  Table,
+xml_string_enum! {
+  /// Тип элемента формы.
+  pub enum ControlType {
+    Form => "FORM",
+    Label => "LABEL",
+    Text => "TEXT",
+    Object => "OBJECT",
+    Check => "CHECK",
+    Button => "BUTTON",
+    Subform => "SUBFORM",
+    Line => "LINE",
+    Memo => "MEMO",
+    Frame => "FRAME",
+    Date => "DATE",
+    Variant => "VARIANT",
+    Array => "ARRAY",
+    Panel => "PANEL",
+    Combo => "COMBO",
+    Number => "NUMBER",
+    Depend => "DEPEND",
+    Tabbed => "TABBED",
+    Grid => "GRID",
+    Gridcol => "GRIDCOL",
+    Table => "TABLE",
+  }
 }
 
 /// Спиcок элементов на форме.
@@ -1110,62 +1162,54 @@ pub struct Column {
   pub logging: Option<Logging>,
 }
 
-/// Базовый тип данных колонки.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum ColumnBase {
-  Memo,
-  Date,
-  String,
-  Number,
-  Boolean,
-  Reference,
-  Collection,
-  Ole,
-  Null,
-  State,
+xml_string_enum! {
+  /// Базовый тип данных колонки.
+  pub enum ColumnBase {
+    Memo => "MEMO",
+    Date => "DATE",
+    String => "STRING",
+    Number => "NUMBER",
+    Boolean => "BOOLEAN",
+    Reference => "REFERENCE",
+    Collection => "COLLECTION",
+    Ole => "OLE",
+    Null => "NULL",
+    State => "STATE",
+  }
 }
 
-/// Выравнивание.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Align {
-  /// `0`: по левому краю.
-  #[serde(rename = "0")]
-  Left = 0,
-  /// `1`: по центру.
-  #[serde(rename = "1")]
-  Center = 1,
-  /// `2`: по правому краю.
-  #[serde(rename = "2")]
-  Right = 2,
+xml_string_enum! {
+  /// Выравнивание.
+  pub enum Align {
+    /// `0`: по левому краю.
+    Left => "0",
+    /// `1`: по центру.
+    Center => "1",
+    /// `2`: по правому краю.
+    Right => "2",
+  }
 }
 
-/// Видимость.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Invisible {
-  /// `0`: колонка видна.
-  #[serde(rename = "0")]
-  Visible = 0,
-  #[serde(rename = "1")]
-  Connection = 1,
-  /// `2`: колонка скрыта.
-  #[serde(rename = "2")]
-  Invisible = 2,
+xml_string_enum! {
+  /// Видимость.
+  pub enum Invisible {
+    /// `0`: колонка видна.
+    Visible => "0",
+    Connection => "1",
+    /// `2`: колонка скрыта.
+    Invisible => "2",
+  }
 }
 
-/// Логирование.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Logging {
-  /// `0`: логирование отключено.
-  #[serde(rename = "0")]
-  No,
-  /// `1`: логирование включено.
-  #[serde(rename = "1")]
-  Yes,
-  #[serde(rename = "D")]
-  D,
+xml_string_enum! {
+  /// Логирование.
+  pub enum Logging {
+    /// `0`: логирование отключено.
+    No => "0",
+    /// `1`: логирование включено.
+    Yes => "1",
+    D => "D",
+  }
 }
 
 /// Список колонок.
@@ -1338,11 +1382,11 @@ pub struct Class {
   pub group_id: Option<String>,
 }
 
-/// Тип справочника.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum BaseClassID {
-  Structure,
+xml_string_enum! {
+  /// Тип справочника.
+  pub enum BaseClassID {
+    Structure => "STRUCTURE",
+  }
 }
 
 //======================================================================================================================

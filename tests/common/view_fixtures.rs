@@ -11,6 +11,8 @@ const COLUMNS: &str = r#"<Response><Columns>
   <Column Name="Name" Width="115" Align="0" Position="1" Qual="NAME" Alias="C_1"
     Base="STRING" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"
     IsEditable="0" Logging="D"/>
+  <Column Name="Description" Width="115" Align="0" Position="2" Qual="DESCRIPTION" Alias="C_2"
+    Base="STRING" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false" Logging="10"/>
 </Columns></Response>"#;
 
 pub const fn view_metadata<'a>(class_attributes: &'a [(&str, &str)]) -> [Command<'a>; 3] {
@@ -37,6 +39,26 @@ fn populated_columns_retain_optional_flags() {
   assert_eq!(column.is_editable, Some(false));
   assert_eq!(column.logging, Some(Logging::D));
   assert_eq!(column.target_class_id, None);
+}
+
+#[test]
+fn columns_preserve_unknown_logging_and_distinguish_empty_from_missing() {
+  use as2mca_api::responses::{Logging, Response, ResponseBody};
+
+  for (xml, expected) in [
+    (COLUMNS.to_owned(), Some(Logging::Unknown("10".into()))),
+    (
+      COLUMNS.replace(r#"Logging="10""#, r#"Logging="""#),
+      Some(Logging::Unknown(String::new())),
+    ),
+    (COLUMNS.replace(r#" Logging="10""#, ""), None),
+  ] {
+    let response: Response = quick_xml::de::from_str(&xml).unwrap();
+    let ResponseBody::Columns(columns) = response.body else {
+      panic!("expected Columns");
+    };
+    assert_eq!(columns.body[1].logging, expected);
+  }
 }
 
 pub const fn user_view_data(cancelable: bool) -> [Command<'static>; 2] {

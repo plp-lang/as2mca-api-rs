@@ -15,84 +15,82 @@ pub enum ValidateType {
 }
 ```
 
-## `MethodType`
+## Перечисления метаданных ответов
+
+Перечисления ниже распознают известные XML-коды. Любое другое значение,
+включая пустую строку, сохраняется в `Unknown(String)` и записывается обратно
+в XML как строковое значение. Отсутствующий необязательный атрибут по-прежнему
+представлен как `None`.
+
+`as_str()` возвращает XML-код, `is_unknown()` проверяет вариант `Unknown`.
+Для создания значения из строки доступны `From<&str>` и `From<String>`.
+
+### `MethodType`
 
 Rust: [`responses::MethodType`](../../src/responses.rs). Тип операции.
 
 ```rust
 pub enum MethodType {
   /// `C` — конструктор.
-  #[serde(rename = "C")]
   Constructor,
   /// `G` — списочная операция.
-  #[serde(rename = "G")]
   Batch,
   /// `M` — простая операция.
-  #[serde(rename = "M")]
   Method,
   /// `R` — отчёт.
-  #[serde(rename = "R")]
   Report,
   /// `S` — групповая операция.
-  #[serde(rename = "S")]
   Group,
   /// `Y` — деструктор.
-  #[serde(rename = "Y")]
   Destructor,
   /// `O` — выбор.
-  #[serde(rename = "O")]
   Choice,
   /// `P` — печать.
-  #[serde(rename = "P")]
   Print,
+  Unknown(String),
 }
 ```
 
-## `ReferenceType`
+### `ReferenceType`
 
 Rust: [`responses::ReferenceType`](../../src/responses.rs). Тип ссылки.
 
 ```rust
 pub enum ReferenceType {
-  /// default
-  #[serde(rename = "D")]
+  /// `D` — default.
   Default,
-  /// `table of`
-  #[serde(rename = "T")]
+  /// `T` — table of.
   TableOf,
-  /// `ref`
-  #[serde(rename = "R")]
+  /// `R` — ref.
   Ref,
+  Unknown(String),
 }
 ```
 
-## `Direction`
+### `Direction`
 
 Rust: [`responses::Direction`](../../src/responses.rs). Направление параметра.
 
 ```rust
 pub enum Direction {
-  /// `default`
-  #[serde(rename = "D")]
+  /// `D` — default.
   Default,
-  /// `in`
-  #[serde(rename = "I")]
+  /// `I` — in.
   In,
-  /// `in out`
-  #[serde(rename = "B")]
+  /// `B` — in out.
   InOut,
-  /// `out`
-  #[serde(rename = "O")]
+  /// `O` — out.
   Out,
+  Unknown(String),
 }
 ```
 
-## `ControlType`
+### `ControlType`
 
 Rust: [`responses::ControlType`](../../src/responses.rs). Тип элемента формы.
+XML-коды — имена известных вариантов в верхнем регистре, например `GRIDCOL`.
 
 ```rust
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ControlType {
   Form,
   Label,
@@ -115,15 +113,16 @@ pub enum ControlType {
   Grid,
   Gridcol,
   Table,
+  Unknown(String),
 }
 ```
 
-## `ColumnBase`
+### `ColumnBase`
 
 Rust: [`responses::ColumnBase`](../../src/responses.rs). Базовый тип данных колонки.
+XML-коды — имена известных вариантов в верхнем регистре, например `STRING`.
 
 ```rust
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ColumnBase {
   Memo,
   Date,
@@ -135,68 +134,64 @@ pub enum ColumnBase {
   Ole,
   Null,
   State,
+  Unknown(String),
 }
 ```
 
-## `Align`
+### `Align`
 
 Rust: [`responses::Align`](../../src/responses.rs). Выравнивание.
 
 ```rust
 pub enum Align {
-  #[serde(rename = "0")]
-  Left = 0,
-  #[serde(rename = "1")]
-  Center = 1,
-  #[serde(rename = "2")]
-  Right = 2,
+  Left,
+  Center,
+  Right,
+  Unknown(String),
 }
 ```
 
 `0` соответствует выравниванию по левому краю, `1` по центру, `2` по правому краю.
 
-## `Invisible`
+### `Invisible`
 
 Rust: [`responses::Invisible`](../../src/responses.rs). Видимость.
 
 ```rust
 pub enum Invisible {
-  #[serde(rename = "0")]
-  Visible = 0,
-  #[serde(rename = "1")]
-  Connection = 1,
-  #[serde(rename = "2")]
-  Invisible = 2,
+  Visible,
+  Connection,
+  Invisible,
+  Unknown(String),
 }
 ```
 
 Код `0` означает «видимо», `2` означает «скрыто». Коду `1` соответствует вариант `Connection`.
 
-## `Logging`
+### `Logging`
 
 Rust: [`responses::Logging`](../../src/responses.rs). Логирование.
 
 ```rust
 pub enum Logging {
-  #[serde(rename = "0")]
   No,
-  #[serde(rename = "1")]
   Yes,
-  #[serde(rename = "D")]
   D,
+  Unknown(String),
 }
 ```
 
 Код `0` отключает логирование, `1` включает его. `D` разбирается как отдельный вариант.
+Например, `Logging="10"` разбирается как `Logging::Unknown("10".into())`.
 
-## `BaseClassID`
+### `BaseClassID`
 
-Rust: [`responses::BaseClassID`](../../src/responses.rs). Тип справочника.
+Rust: [`responses::BaseClassID`](../../src/responses.rs). Тип справочника. Известный XML-код — `STRUCTURE`.
 
 ```rust
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum BaseClassID {
   Structure,
+  Unknown(String),
 }
 ```
 

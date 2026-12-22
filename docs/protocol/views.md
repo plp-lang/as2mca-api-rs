@@ -1590,7 +1590,7 @@ pub struct Column {
 | `@OrderByPosition`         | `string`  | —                 | `0..1`    |                                                    |
 | `@OrderByType`             | `string`  | —                 | `0..1`    |                                                    |
 | `@Hint`                    | `string`  | —                 | `0..1`    |                                                    |
-| `@Logging`                 | `string`  | `Option<Logging>` | `0..1`    | Логирование. |
+| `@Logging`                 | `string`  | `Option<Logging>` | `0..1`    | Логирование. Неизвестный код сохраняется как `Logging::Unknown`, отсутствующий атрибут — как `None`. |
 | `@AbilityPerformOperation` | `boolean` | `bool`            | `1`       | Возможность выполнения операции. |
 
 <a name="xml-combodata"></a>

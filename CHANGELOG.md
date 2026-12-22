@@ -2,6 +2,12 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/)
 
+## [Unreleased]
+
+### Изменено
+
+- **Несовместимое изменение Rust API:** `MethodType`, `ReferenceType`, `Direction`, `ControlType`, `ColumnBase`, `Align`, `Invisible`, `Logging` и `BaseClassID` сохраняют неизвестные значения метаданных как `Unknown(String)`. Типы больше не реализуют `Copy`, а `Align` и `Invisible` нельзя привести к `u8` через `as`. XML-коды известных вариантов не изменились.
+
 ## [0.5.0] - 2026-12-19
 
 ### Добавлено
