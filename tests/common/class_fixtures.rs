@@ -27,6 +27,12 @@ pub const BACKWARD_REFERENCES: Command<'static> = Command::new(
   BACKWARD_REFERENCES_XML,
 );
 
+pub const BACKWARD_REFERENCES_FILTERED: Command<'static> = Command::new(
+  "ObjectBackwardReferencesGet",
+  &[("ObjectID", "0"), ("ClassID", "USER"), ("ReferenceClassID", "ACCOUNT")],
+  "<Response><BackwardReferences/></Response>",
+);
+
 pub const STATES_HISTORY_XML: &str = r#"<Response><StatesHistory>
     <StatesHistoryItem Time="01/01/2026 00:00:00" StateName="Открыт" UserName="Пользователь" UserID="12"/>
     <StatesHistoryItem Time="" StateName="" UserName="" UserID=""/>

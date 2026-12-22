@@ -1151,9 +1151,8 @@ impl Client {
 
   /// Возвращает короткое имя ТБП и ключ архива для указанного экземпляра.
   ///
-  /// # Arguments
-  /// * `object_id` – идентификатор экземпляра
-  /// * `base_class_id` – короткое имя базового ТБП (например, `"DOCUMENT"`)
+  /// В запросе обязательны `session_id`, `object_id` и `base_class_id` — короткое имя
+  /// базового ТБП (например, `"DOCUMENT"`).
   ///
   /// # Returns
   /// Структура [`ObjectClassAndArchiveKey`] с полями `class_id` (текущий тип экземпляра, например `"MAIN_DOCUM"`) и `archive_key`.
@@ -1163,17 +1162,9 @@ impl Client {
   #[instrument(skip(self), err, fields(method = "object_class_and_archive_key_get"))]
   pub async fn object_class_and_archive_key_get(
     &self,
-    session_id: &str,
-    object_id: i64,
-    base_class_id: &str,
+    req: &ObjectClassAndArchiveKeyGet<'_>,
   ) -> Result<ObjectClassAndArchiveKey> {
-    let body = self
-      .api(&ObjectClassAndArchiveKeyGet {
-        session_id,
-        object_id,
-        base_class_id,
-      })
-      .await?;
+    let body = self.api(req).await?;
     match body {
       ResponseBody::ObjectClassAndArchiveKey(key) => Ok(key),
       _ => Err(Error::UnexpectedResponse {
@@ -1185,31 +1176,20 @@ impl Client {
 
   /// Возвращает список обратных ссылок на указанный экземпляр.
   ///
-  /// Обратные ссылки – это объекты, которые ссылаются на данный экземпляр.
-  ///
-  /// # Arguments
-  /// * `object_id` – идентификатор экземпляра
-  /// * `class_id` – короткое имя ТБП, к которому принадлежит экземпляр
+  /// Каждая ссылка описывает ссылающийся класс и его реквизит. Поле `reference_class_id`
+  /// в запросе позволяет ограничить выдачу одним ссылающимся классом.
   ///
   /// # Returns
-  /// Вектор структур [`BackwardReference`].
+  /// Вектор структур [`BackwardReference`], который может быть пустым.
   ///
   /// # Errors
   /// Стандартные ошибки API и сетевые ошибки.
   #[instrument(skip(self), err, fields(method = "object_backward_references_get"))]
   pub async fn object_backward_references_get(
     &self,
-    session_id: &str,
-    object_id: i64,
-    class_id: &str,
+    req: &ObjectBackwardReferencesGet<'_>,
   ) -> Result<Vec<BackwardReference>> {
-    let body = self
-      .api(&ObjectBackwardReferencesGet {
-        session_id,
-        object_id,
-        class_id,
-      })
-      .await?;
+    let body = self.api(req).await?;
     match body {
       ResponseBody::BackwardReferences(refs) => Ok(refs.body),
       _ => Err(Error::UnexpectedResponse {

@@ -473,24 +473,24 @@ pub struct ObjectClassAndArchiveKey {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackwardReference {
   /// Короткое имя типа ссылающегося объекта.
-  #[serde(rename = "@ClassID")]
-  pub class_id: String,
+  #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
+  pub class_id: Option<String>,
   /// Полное имя типа ссылающегося объекта.
-  #[serde(rename = "@ClassName")]
-  pub class_name: String,
+  #[serde(rename = "@ClassName", default, skip_serializing_if = "Option::is_none")]
+  pub class_name: Option<String>,
   /// Короткое имя реквизита, содержащего ссылку.
-  #[serde(rename = "@Qual")]
-  pub qual: String,
+  #[serde(rename = "@Qual", default, skip_serializing_if = "Option::is_none")]
+  pub qual: Option<String>,
   /// Полное имя реквизита, содержащего ссылку.
-  #[serde(rename = "@QualName")]
-  pub qual_name: String,
+  #[serde(rename = "@QualName", default, skip_serializing_if = "Option::is_none")]
+  pub qual_name: Option<String>,
 }
 
 /// Список обратных ссылок.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackwardReferences {
   /// Список обратных ссылок, в том числе пустой.
-  #[serde(default, rename = "$value")]
+  #[serde(rename = "BackwardReference", default)]
   pub body: Vec<BackwardReference>,
 }
 

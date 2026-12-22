@@ -1,4 +1,4 @@
-use as2mca_api::requests::{ClassInfo, ClassesGet};
+use as2mca_api::requests::{ClassInfo, ClassesGet, ObjectBackwardReferencesGet, ObjectClassAndArchiveKeyGet};
 use as2mca_api::responses::{BackwardReference, ChildClass, Class, GuidesGroup, ObjectClassAndArchiveKey, State};
 use as2mca_api::responses::{StatesHistoryItem, ValuesHistoryItem};
 use rstest::rstest;
@@ -19,22 +19,37 @@ async fn object_class_and_archive_key_get_decodes_optional_attributes(#[case] co
   let _: ObjectClassAndArchiveKey = backend
     .session(Some(command), async |client, session| {
       client
-        .object_class_and_archive_key_get(&session.session_id, 0, "USER")
+        .object_class_and_archive_key_get(&ObjectClassAndArchiveKeyGet {
+          session_id: &session.session_id,
+          object_id: 0,
+          base_class_id: "USER",
+        })
         .await
     })
     .await
     .unwrap();
 }
 
+#[rstest]
+#[case::unfiltered(fixtures::BACKWARD_REFERENCES, None)]
+#[case::filtered(fixtures::BACKWARD_REFERENCES_FILTERED, Some("ACCOUNT"))]
 #[tokio::test]
-async fn object_backward_references_get_decodes_reference_collection() {
+async fn object_backward_references_get_decodes_reference_collection(
+  #[case] command: Command<'static>,
+  #[case] reference_class_id: Option<&str>,
+) {
   let backend = Backend::from_env().await;
   // The stand's USER view yields no object IDs; zero is an independent lookup
   // input for which the stand returns a valid empty BackwardReferences envelope.
   let _: Vec<BackwardReference> = backend
-    .session(Some(fixtures::BACKWARD_REFERENCES), async |client, session| {
+    .session(Some(command), async |client, session| {
       client
-        .object_backward_references_get(&session.session_id, 0, "USER")
+        .object_backward_references_get(&ObjectBackwardReferencesGet {
+          session_id: &session.session_id,
+          object_id: 0,
+          class_id: "USER",
+          reference_class_id,
+        })
         .await
     })
     .await
@@ -234,11 +249,67 @@ async fn guides_groups_get_decodes_guide_group_collection() {
 }
 
 mod codec {
+  use std::fmt::Write as _;
+
+  use as2mca_api::requests::owned;
   use as2mca_api::responses::{BackwardReference, Response, ResponseBody};
   use quick_xml::de::from_str;
   use rstest::rstest;
 
   use super::{dual_backend::wiremock_support::xml, fixtures};
+
+  #[rstest]
+  #[case::filtered(r#"<Request><ObjectBackwardReferencesGet SessionID="s" ObjectID="1" ClassID="USER" ReferenceClassID="ACCOUNT"/></Request>"#)]
+  #[case::unfiltered(r#"<Request><ObjectBackwardReferencesGet SessionID="s" ObjectID="1" ClassID="USER"/></Request>"#)]
+  #[case::class_and_archive_key(
+    r#"<Request><ObjectClassAndArchiveKeyGet SessionID="s" ObjectID="1" BaseClassID="USER"/></Request>"#
+  )]
+  fn object_request_preserves_attributes(#[case] input: &str) {
+    let request: owned::Request = from_str(input).unwrap();
+    let borrowed = request.as_borrowed();
+    xml::assert_xml_eq(&quick_xml::se::to_string(&borrowed).unwrap(), input);
+    assert_eq!(borrowed.into_owned(), request);
+  }
+
+  #[rstest]
+  #[case::archive_key("ObjectClassAndArchiveKeyGet", "BaseClassID")]
+  #[case::backward_references("ObjectBackwardReferencesGet", "ClassID")]
+  fn object_request_rejects_missing_required_attributes(#[case] command: &str, #[case] class_attribute: &str) {
+    let attributes = [("SessionID", "s"), ("ObjectID", "1"), (class_attribute, "USER")];
+    for (missing, _) in attributes {
+      let mut input = format!("<Request><{command}");
+      for (name, value) in attributes {
+        if name != missing {
+          write!(input, r#" {name}="{value}""#).unwrap();
+        }
+      }
+      input.push_str("/></Request>");
+      let error = from_str::<owned::Request>(&input).unwrap_err();
+      assert!(error.to_string().contains(&format!("@{missing}")), "{error}");
+    }
+  }
+
+  #[test]
+  fn backward_references_preserves_absent_and_empty_attributes() {
+    let input = r#"<Response><BackwardReferences>
+      <BackwardReference/>
+      <BackwardReference ClassID="" ClassName="" Qual="" QualName=""/>
+    </BackwardReferences></Response>"#;
+    let response: Response = from_str(input).unwrap();
+    xml::assert_xml_eq(&quick_xml::se::to_string(&response).unwrap(), input);
+  }
+
+  #[test]
+  fn backward_references_collects_only_backward_reference_elements() {
+    let input = r#"<Response><BackwardReferences>
+      <Other ClassID="ACCOUNT" ClassName="Счета" Qual="USER_OP" QualName="Создатель"/>
+    </BackwardReferences></Response>"#;
+    let response: Response = from_str(input).unwrap();
+    xml::assert_xml_eq(
+      &quick_xml::se::to_string(&response).unwrap(),
+      "<Response><BackwardReferences/></Response>",
+    );
+  }
 
   #[rstest]
   #[case::states(fixtures::STATES_HISTORY_XML)]
@@ -270,9 +341,9 @@ mod codec {
       qual,
       qual_name,
     } = references.body.first().expect("expected a decoded BackwardReference");
-    assert_ne!(class_id, "");
-    assert_ne!(class_name, "");
-    assert_ne!(qual, "");
-    assert_ne!(qual_name, "");
+    assert!(class_id.as_deref().is_some_and(|id| !id.is_empty()));
+    assert!(class_name.as_deref().is_some_and(|name| !name.is_empty()));
+    assert!(qual.as_deref().is_some_and(|qual| !qual.is_empty()));
+    assert!(qual_name.as_deref().is_some_and(|name| !name.is_empty()));
   }
 }

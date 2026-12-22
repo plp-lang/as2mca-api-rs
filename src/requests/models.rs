@@ -652,6 +652,9 @@ macro_rules! request_models {
         /// Идентификатор класса.
         #[serde(rename = "@ClassID")]
         pub class_id: text,
+        /// Короткое имя ссылающегося класса, по которому фильтруются обратные ссылки.
+        #[serde(rename = "@ReferenceClassID", default, skip_serializing_if = "Option::is_none")]
+        pub reference_class_id: optional_text,
       }
     }
 

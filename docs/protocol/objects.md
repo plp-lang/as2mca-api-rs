@@ -7,8 +7,8 @@
 | Запрос XML | Запрос Rust | Успешный ответ XML | Ответ Rust | Статус |
 | --- | --- | --- | --- | :---: |
 | [`ClassDefaultRequisiteGet`](#xml-classdefaultrequisiteget) | ❌ | [`Result` (ответ на ClassDefaultRequisiteGet)](#xml-result-ответ-на-classdefaultrequisiteget) | ❌ | ❌ |
-| [`ObjectBackwardReferencesGet`](#xml-objectbackwardreferencesget) | ⚠️ `ObjectBackwardReferencesGet` | [`BackwardReferences`](#xml-backwardreferences) | ⚠️ `BackwardReferences` | ⚠️ |
-| [`ObjectClassAndArchiveKeyGet`](#xml-objectclassandarchivekeyget) | ⚠️ `ObjectClassAndArchiveKeyGet` | [`ObjectClassAndArchiveKey`](#xml-objectclassandarchivekey) | ✅ `ObjectClassAndArchiveKey` | ⚠️ |
+| [`ObjectBackwardReferencesGet`](#xml-objectbackwardreferencesget) | ✅ `ObjectBackwardReferencesGet` | [`BackwardReferences`](#xml-backwardreferences) | ✅ `BackwardReferences` | ✅ |
+| [`ObjectClassAndArchiveKeyGet`](#xml-objectclassandarchivekeyget) | ✅ `ObjectClassAndArchiveKeyGet` | [`ObjectClassAndArchiveKey`](#xml-objectclassandarchivekey) | ✅ `ObjectClassAndArchiveKey` | ✅ |
 | [`ObjectClassGet`](#xml-objectclassget) | ❌ | [`ObjectClass`](#xml-objectclass) | ❌ | ❌ |
 | [`ObjectDefaultRequisiteValueGet`](#xml-objectdefaultrequisitevalueget) | ❌ | [`Result` (ответ на ObjectDefaultRequisiteValueGet)](#xml-result-ответ-на-objectdefaultrequisitevalueget) | ❌ | ❌ |
 | [`ObjectEditValidate`](#xml-objecteditvalidate) | ❌ | [`Object` (ответ на ObjectEditValidate)](#xml-object-ответ-на-objecteditvalidate) | ❌ | ❌ |
@@ -62,6 +62,8 @@
 [`ReferencingFilter`](views.md#xml-referencingfilter) в запросе данных представления
 ссылающегося класса.
 
+Метод Rust: `Client::object_backward_references_get(&request)` возвращает `Vec<BackwardReference>`, в том числе пустой.
+
 **Запрос**
 
 ```xml
@@ -72,12 +74,14 @@
 </Request>
 ```
 
-| XML                 | Тип XML  | Тип Rust  | Кратность | Назначение / формат                                 |
-| ------------------- | -------- | --------- | :-------: | --------------------------------------------------- |
-| `@SessionID`        | `string` | `&'a str` | `0..1`    | Идентификатор сессии.                               |
-| `@ObjectID`         | `string` | `i64`     | `0..1`    | Идентификатор объекта.                              |
-| `@ClassID`          | `string` | `&'a str` | `0..1`    | Короткое имя класса, к которому принадлежит объект. |
-| `@ReferenceClassID` | `string` | —         | `0..1`    |                                                     |
+| XML                 | Тип XML  | Тип Rust          | Кратность | Назначение / формат                                 |
+| ------------------- | -------- | ----------------- | :-------: | --------------------------------------------------- |
+| `@SessionID`        | `string` | `&'a str`         | `0..1`    | Идентификатор сессии.                               |
+| `@ObjectID`         | `string` | `i64`             | `0..1`    | Идентификатор объекта.                              |
+| `@ClassID`          | `string` | `&'a str`         | `0..1`    | Короткое имя класса, к которому принадлежит объект. |
+| `@ReferenceClassID` | `string` | `Option<&'a str>` | `0..1`    | Короткое имя ссылающегося класса для фильтрации.     |
+
+Rust требует `SessionID`, `ObjectID` и `ClassID`: без любого из них Сервер Приложений возвращает пустой результат.
 
 **Успешный ответ**
 
@@ -101,6 +105,8 @@
 
 Возвращает класс объекта и его архивный ключ.
 
+Метод Rust: `Client::object_class_and_archive_key_get(&request)` возвращает `ObjectClassAndArchiveKey`.
+
 **Запрос**
 
 ```xml
@@ -110,11 +116,13 @@
 </Request>
 ```
 
-| XML            | Тип XML  | Тип Rust  | Кратность | Назначение / формат                                |
-| -------------- | -------- | --------- | :-------: | -------------------------------------------------- |
-| `@SessionID`   | `string` | `&'a str` | `0..1`    | Идентификатор сессии.                              |
-| `@ObjectID`    | `string` | `i64`     | `0..1`    | Идентификатор объекта.                             |
-| `@BaseClassID` | `string` | `&'a str` | `0..1`    | Короткое имя базового класса, например `DOCUMENT`. |
+| XML            | Тип XML  | Тип Rust          | Кратность | Назначение / формат                                |
+| -------------- | -------- | ----------------- | :-------: | -------------------------------------------------- |
+| `@SessionID`   | `string` | `&'a str`         | `0..1`    | Идентификатор сессии.                              |
+| `@ObjectID`    | `string` | `i64`             | `0..1`    | Идентификатор объекта.                             |
+| `@BaseClassID` | `string` | `&'a str`         | `0..1`    | Короткое имя базового класса, например `DOCUMENT`. |
+
+Rust требует все три атрибута: без любого из них Сервер Приложений возвращает пустой результат.
 
 **Успешный ответ**
 
@@ -505,27 +513,27 @@
 <BackwardReference ClassID="ACCOUNT" ClassName="Счета" Qual="USER_OP" QualName="Создатель"/>
 ```
 
-Rust: [`responses::BackwardReference`](../../src/responses.rs). Описывает тип ссылающегося объекта и реквизит, через который он ссылается на запрошенный объект.
+Rust: [`responses::BackwardReference`](../../src/responses.rs). Описывает тип ссылающегося объекта и реквизит, через который он ссылается на запрошенный объект. Отсутствующий атрибут читается как `None`, пустой — как `Some` с пустой строкой.
 
 ```rust
 pub struct BackwardReference {
-  #[serde(rename = "@ClassID")]
-  pub class_id: String,
-  #[serde(rename = "@ClassName")]
-  pub class_name: String,
-  #[serde(rename = "@Qual")]
-  pub qual: String,
-  #[serde(rename = "@QualName")]
-  pub qual_name: String,
+  #[serde(rename = "@ClassID", default, skip_serializing_if = "Option::is_none")]
+  pub class_id: Option<String>,
+  #[serde(rename = "@ClassName", default, skip_serializing_if = "Option::is_none")]
+  pub class_name: Option<String>,
+  #[serde(rename = "@Qual", default, skip_serializing_if = "Option::is_none")]
+  pub qual: Option<String>,
+  #[serde(rename = "@QualName", default, skip_serializing_if = "Option::is_none")]
+  pub qual_name: Option<String>,
 }
 ```
 
-| XML          | Тип XML  | Тип Rust | Кратность | Назначение / формат                          |
-| ------------ | -------- | -------- | :-------: | -------------------------------------------- |
-| `@ClassID`   | `string` | `String` | `0..1`    | Короткое имя типа ссылающегося объекта.      |
-| `@ClassName` | `string` | `String` | `0..1`    | Полное имя типа ссылающегося объекта.        |
-| `@Qual`      | `string` | `String` | `0..1`    | Короткое имя реквизита, содержащего ссылку.  |
-| `@QualName`  | `string` | `String` | `0..1`    | Полное имя реквизита, содержащего ссылку.    |
+| XML          | Тип XML  | Тип Rust         | Кратность | Назначение / формат                          |
+| ------------ | -------- | ---------------- | :-------: | -------------------------------------------- |
+| `@ClassID`   | `string` | `Option<String>` | `0..1`    | Короткое имя типа ссылающегося объекта.      |
+| `@ClassName` | `string` | `Option<String>` | `0..1`    | Полное имя типа ссылающегося объекта.        |
+| `@Qual`      | `string` | `Option<String>` | `0..1`    | Короткое имя реквизита, содержащего ссылку.  |
+| `@QualName`  | `string` | `Option<String>` | `0..1`    | Полное имя реквизита, содержащего ссылку.    |
 
 <a name="xml-classdefaultrequisiteget"></a>
 
@@ -591,25 +599,9 @@ pub struct LockResult {
 
 Возвращает ссылки других объектов на указанный объект.
 
-Rust: [`requests::ObjectBackwardReferencesGet`](../../src/requests.rs). Запрос обратных ссылок на экземпляр.
+Rust: [`requests::ObjectBackwardReferencesGet`](../../src/requests.rs) и [`requests::owned::ObjectBackwardReferencesGet`](../../src/requests/owned.rs).
 
-```rust
-pub struct ObjectBackwardReferencesGet<'a> {
-  #[serde(rename = "@SessionID")]
-  pub session_id: &'a str,
-  #[serde(rename = "@ObjectID")]
-  pub object_id: i64,
-  #[serde(rename = "@ClassID")]
-  pub class_id: &'a str,
-}
-```
-
-| XML                 | Тип XML  | Тип Rust  | Кратность | Назначение / формат                                 |
-| ------------------- | -------- | --------- | :-------: | --------------------------------------------------- |
-| `@SessionID`        | `string` | `&'a str` | `0..1`    | Идентификатор сессии.                               |
-| `@ObjectID`         | `string` | `i64`     | `0..1`    | Идентификатор объекта.                              |
-| `@ClassID`          | `string` | `&'a str` | `0..1`    | Короткое имя класса, к которому принадлежит объект. |
-| `@ReferenceClassID` | `string` | —         | `0..1`    |                                                     |
+Атрибуты перечислены в [описании команды](#objectbackwardreferencesget). При `reference_class_id: None` атрибут `ReferenceClassID` опускается. Во владеющем типе обязательные строки представлены как `String`, а фильтр — как `Option<String>`.
 
 <a name="xml-backwardreferences"></a>
 
@@ -625,7 +617,7 @@ Rust: [`responses::BackwardReferences`](../../src/responses.rs). Список о
 
 ```rust
 pub struct BackwardReferences {
-  #[serde(default, rename = "$value")]
+  #[serde(rename = "BackwardReference", default)]
   pub body: Vec<BackwardReference>,
 }
 ```
@@ -645,24 +637,9 @@ pub struct BackwardReferences {
 
 Возвращает класс объекта и его архивный ключ.
 
-Rust: [`requests::ObjectClassAndArchiveKeyGet`](../../src/requests.rs). Запрос ТБП и ключа архива для экземпляра.
+Rust: [`requests::ObjectClassAndArchiveKeyGet`](../../src/requests.rs) и [`requests::owned::ObjectClassAndArchiveKeyGet`](../../src/requests/owned.rs).
 
-```rust
-pub struct ObjectClassAndArchiveKeyGet<'a> {
-  #[serde(rename = "@SessionID")]
-  pub session_id: &'a str,
-  #[serde(rename = "@ObjectID")]
-  pub object_id: i64,
-  #[serde(rename = "@BaseClassID")]
-  pub base_class_id: &'a str,
-}
-```
-
-| XML            | Тип XML  | Тип Rust  | Кратность | Назначение / формат                                |
-| -------------- | -------- | --------- | :-------: | -------------------------------------------------- |
-| `@SessionID`   | `string` | `&'a str` | `0..1`    | Идентификатор сессии.                              |
-| `@ObjectID`    | `string` | `i64`     | `0..1`    | Идентификатор объекта.                             |
-| `@BaseClassID` | `string` | `&'a str` | `0..1`    | Короткое имя базового класса, например `DOCUMENT`. |
+Атрибуты перечислены в [описании команды](#objectclassandarchivekeyget). Во владеющем типе строки представлены как `String`.
 
 <a name="xml-objectclassandarchivekey"></a>
 
