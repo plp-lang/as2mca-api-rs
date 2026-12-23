@@ -1527,8 +1527,8 @@ pub struct Column {
   pub align: Align,
   #[serde(rename = "@Position")]
   pub position: u32,
-  #[serde(rename = "@Qual")]
-  pub qual: String,
+  #[serde(rename = "@Qual", default, skip_serializing_if = "Option::is_none")]
+  pub qual: Option<String>,
   #[serde(rename = "@Alias")]
   pub alias: String,
   #[serde(rename = "@Base")]
@@ -1570,7 +1570,7 @@ pub struct Column {
 | `@Width`                   | `string`  | `u32`             | `1`       | Если значение не задано, передаётся пустая строка. |
 | `@Align`                   | `string`  | `Align`           | `0..1`    | Выравнивание. |
 | `@Position`                | `string`  | `u32`             | `1`       | Если значение не задано, передаётся пустая строка. |
-| `@Qual`                    | `string`  | `String`          | `0..1`    | Квалификатор. |
+| `@Qual`                    | `string`  | `Option<String>`  | `0..1`    | Квалификатор. |
 | `@Alias`                   | `string`  | `String`          | `0..1`    | Псевдоним. |
 | `@Base`                    | `string`  | `ColumnBase`      | `1`       | Если значение не задано, передаётся пустая строка. |
 | `@IsEditable`              | `string`  | `Option<bool>`    | `0..1`    | Редактируемость. |

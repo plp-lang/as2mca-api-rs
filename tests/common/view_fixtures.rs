@@ -11,7 +11,7 @@ const COLUMNS: &str = r#"<Response><Columns>
   <Column Name="Name" Width="115" Align="0" Position="1" Qual="NAME" Alias="C_1"
     Base="STRING" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false"
     IsEditable="0" Logging="D"/>
-  <Column Name="Description" Width="115" Align="0" Position="2" Qual="DESCRIPTION" Alias="C_2"
+  <Column Name="Description" Width="115" Align="0" Position="2" Alias="C_2"
     Base="STRING" IsSizeable="1" IsInvisible="0" AbilityPerformOperation="false" Logging="10"/>
 </Columns></Response>"#;
 
@@ -36,6 +36,8 @@ fn populated_columns_retain_optional_flags() {
     panic!("expected Columns");
   };
   let column = columns.body.first().unwrap();
+  assert_eq!(column.qual.as_deref(), Some("NAME"));
+  assert_eq!(columns.body[1].qual, None);
   assert_eq!(column.is_editable, Some(false));
   assert_eq!(column.logging, Some(Logging::D));
   assert_eq!(column.target_class_id, None);

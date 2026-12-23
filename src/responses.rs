@@ -1115,8 +1115,8 @@ pub struct Column {
   #[serde(rename = "@Position")]
   pub position: u32,
   /// Квалификатор.
-  #[serde(rename = "@Qual")]
-  pub qual: String,
+  #[serde(rename = "@Qual", default, skip_serializing_if = "Option::is_none")]
+  pub qual: Option<String>,
   /// Псевдоним.
   #[serde(rename = "@Alias")]
   pub alias: String,

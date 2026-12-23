@@ -208,18 +208,18 @@ async fn class_views_and_columns(#[case] class_id: &str) {
         let _: Option<&str> = view.order_by.as_deref();
         let columns: Vec<Column> = client.view_columns_get(&session.session_id, view.id).await?;
         for column in columns {
-          let _: (&str, u32, Align, u32, &str, &str, ColumnBase, bool, Invisible, bool) = (
+          let _: (&str, u32, Align, u32, &str, ColumnBase, bool, Invisible, bool) = (
             &column.name,
             column.width,
             column.align,
             column.position,
-            &column.qual,
             &column.alias,
             column.base,
             column.is_sizeable,
             column.is_invisible,
             column.ability_perform_operation,
           );
+          let _: Option<&str> = column.qual.as_deref();
           let _: Option<bool> = column.is_editable;
           let _: Option<bool> = column.is_cell_style;
           let _: Option<&str> = column.target_class_id.as_deref();
