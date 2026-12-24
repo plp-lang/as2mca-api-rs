@@ -86,7 +86,6 @@ const fn user_view_data_response(command: &'static str, response: &'static str) 
       &[
         ("ViewShortName", "VW_LIST"),
         ("ClassID", "USER"),
-        ("Hint", "FIRST_ROWS"),
         ("AllowTimestampMilliseconds", "true"),
         ("RowsLimit", "10"),
         ("UseArchiveView", "false"),
@@ -189,7 +188,6 @@ pub const fn document_view_data_with_filters() -> [Command<'static>; 5] {
       &[
         ("ViewShortName", "VW_ALTERNATE"),
         ("ClassID", "DOCUMENT"),
-        ("Hint", "FIRST_ROWS"),
         ("AllowTimestampMilliseconds", "true"),
         ("RowsLimit", "1"),
         ("UseArchiveView", "false"),
@@ -203,7 +201,6 @@ pub const fn document_view_data_with_filters() -> [Command<'static>; 5] {
       &[
         ("ViewShortName", "VW_ALTERNATE"),
         ("ClassID", "DOCUMENT"),
-        ("Hint", "FIRST_ROWS"),
         ("AllowTimestampMilliseconds", "true"),
         ("RowsLimit", "1"),
       ],
@@ -326,7 +323,6 @@ pub const fn referencing_filter_commands() -> [Command<'static>; 7] {
   const ROW_ATTRIBUTES: &[(&str, &str)] = &[
     ("ViewShortName", "VW_CRIT_DEPN_PLPLUS"),
     ("ClassID", "DEPOSIT_PRIV"),
-    ("Hint", "FIRST_ROWS"),
     ("AllowTimestampMilliseconds", "true"),
     ("RowsLimit", "10"),
   ];

@@ -249,15 +249,6 @@ macro_rules! request_default {
   };
 }
 
-macro_rules! request_default_text {
-  (borrowed, $value:literal) => {
-    $value
-  };
-  (owned, $value:literal) => {
-    $value.to_owned()
-  };
-}
-
 macro_rules! request_body {
   (borrowed; shared [$($shared:ident),* $(,)?]; paired [$($paired:ident),* $(,)?]) => {
     /// Команда в исходящем XML-запросе.

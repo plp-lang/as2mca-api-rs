@@ -53,9 +53,9 @@ macro_rules! view_data_rows_request {
   ($mode:ident, $name:ident, $doc:literal) => {
     view_data_request! {
       $mode, $name, $doc, [],
-      /// Подсказка для оптимизатора. Значение по умолчанию: `FIRST_ROWS`.
-      #[serde(rename = "@Hint")]
-      pub hint: text,
+      /// Необязательная подсказка для оптимизатора, например `FIRST_ROWS`.
+      #[serde(rename = "@Hint", default, skip_serializing_if = "Option::is_none")]
+      pub hint: optional_text,
       /// Разрешает миллисекунды в метках времени. По умолчанию включено.
       #[serde(rename = "@AllowTimestampMilliseconds")]
       pub allow_timestamp_milliseconds: copy(bool),
@@ -74,7 +74,7 @@ macro_rules! view_data_rows_request {
         session_id: Default::default(),
         view_short_name: Default::default(),
         class_id: Default::default(),
-        hint: request_default_text!($mode, "FIRST_ROWS"),
+        hint: None,
         allow_timestamp_milliseconds: true,
         rows_limit: Some(10),
         order_by: None,

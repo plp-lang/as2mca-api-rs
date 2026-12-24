@@ -84,7 +84,6 @@ const UNLOCK: Command<'_> = Command::new("ObjectsUnlock", &[("ClearAllLocks", "0
 const OWNERSHIP_QUERY_ATTRIBUTES: &[(&str, &str)] = &[
   ("ViewShortName", VIEW_SHORT_NAME),
   ("ClassID", CLASS_ID),
-  ("Hint", "FIRST_ROWS"),
   ("AllowTimestampMilliseconds", "true"),
   ("RowsLimit", "2"),
 ];
@@ -118,7 +117,6 @@ const VERIFY: [Command<'_>; 4] = [
     &[
       ("ViewShortName", "VW_TUNE_VALUES"),
       ("ClassID", "FP_TUNE_VAL"),
-      ("Hint", "FIRST_ROWS"),
       ("AllowTimestampMilliseconds", "true"),
       ("RowsLimit", "10"),
     ],

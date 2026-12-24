@@ -423,7 +423,7 @@
 | `ObjectsCheckFilter`          | контейнер                                                   | —                                  | `0..1`    |                                                             |
 | `ObjectsCheckFilter/Object`   | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —                                  | `0..*`    |                                                             |
 | `@ViewShortName`              | `string`                                                    | `&'a str`                          | `0..1`    | Короткое имя представления.                                 |
-| `@Hint`                       | `string`                                                    | `&'a str`                          | `0..1`    | Подсказка для оптимизатора, например `FIRST_ROWS`. |
+| `@Hint`                       | `string`                                                    | `Option<&'a str>`                  | `0..1`    | Подсказка для оптимизатора, например `FIRST_ROWS`. |
 | `@RowsLimit`                  | `string`                                                    | `Option<i64>`                      | `0..1`    | Максимальное число строк. |
 | `@OrderBy`                    | `string`                                                    | `Option<&'a str>`                  | `0..1`    | Сортировка по колонке (опционально, например, `"C_2 ASC"`). |
 | `@ClassID`                    | `string`                                                    | `&'a str`                          | `0..1`    | Идентификатор класса.                                       |
@@ -2056,8 +2056,8 @@ pub struct ViewDataGetCancelable<'a> {
   pub view_short_name: &'a str,
   #[serde(rename = "@ClassID")]
   pub class_id: &'a str,
-  #[serde(rename = "@Hint")]
-  pub hint: &'a str,
+  #[serde(rename = "@Hint", default, skip_serializing_if = "Option::is_none")]
+  pub hint: Option<&'a str>,
   #[serde(rename = "@AllowTimestampMilliseconds")]
   pub allow_timestamp_milliseconds: bool,
   #[serde(rename = "@RowsLimit", default, skip_serializing_if = "Option::is_none")]
@@ -2086,8 +2086,8 @@ pub struct ViewDataGetCancelable<'a> {
 }
 ```
 
-`Default` задаёт `Hint="FIRST_ROWS"`, `RowsLimit="10"` и разрешает миллисекунды в метках времени.
-При `use_archive_view: None` атрибут `UseArchiveView` не передаётся.
+`Default` задаёт `hint: None`, `RowsLimit="10"` и разрешает миллисекунды в метках времени.
+При `hint: None` атрибут `Hint` не передаётся, а при `use_archive_view: None` не передаётся `UseArchiveView`.
 
 | XML                           | Тип XML                                                     | Тип Rust                           | Кратность | Назначение / формат                                         |
 | ----------------------------- | ----------------------------------------------------------- | ---------------------------------- | :-------: | ----------------------------------------------------------- |
@@ -2109,7 +2109,7 @@ pub struct ViewDataGetCancelable<'a> {
 | `ObjectsCheckFilter`          | контейнер                                                   | —                                  | `0..1`    |                                                             |
 | `ObjectsCheckFilter/Object`   | [`Object` (объект в фильтре)](#xml-object-объект-в-фильтре) | —                                  | `0..*`    |                                                             |
 | `@ViewShortName`              | `string`                                                    | `&'a str`                          | `0..1`    | Короткое имя представления.                                 |
-| `@Hint`                       | `string`                                                    | `&'a str`                          | `0..1`    | Подсказка для оптимизатора, например `FIRST_ROWS`. |
+| `@Hint`                       | `string`                                                    | `Option<&'a str>`                  | `0..1`    | Подсказка для оптимизатора, например `FIRST_ROWS`. |
 | `@RowsLimit`                  | `string`                                                    | `Option<i64>`                      | `0..1`    | Максимальное число строк. |
 | `@OrderBy`                    | `string`                                                    | `Option<&'a str>`                  | `0..1`    | Сортировка по колонке (опционально, например, `"C_2 ASC"`). |
 | `@ClassID`                    | `string`                                                    | `&'a str`                          | `0..1`    | Идентификатор класса.                                       |

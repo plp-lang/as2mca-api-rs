@@ -162,7 +162,7 @@ fn test_se_de_view_data_get_cancelable() {
       session_id: "4",
       view_short_name: "4",
       class_id: "4",
-      hint: "4",
+      hint: Some("4"),
       allow_timestamp_milliseconds: false,
       use_archive_view: None,
       rows_limit: None,

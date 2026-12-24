@@ -16,7 +16,7 @@ mod xml;
 #[case("ViewDataSumColumnsGetCancelable", true)]
 fn view_data_requests_round_trip_referencing_filter(#[case] command: &str, #[case] nested: bool) {
   let attributes = if matches!(command, "ViewDataGet" | "ViewDataGetCancelable") {
-    r#" SessionID="s" ViewShortName="v" ClassID="c" Hint="FIRST_ROWS" AllowTimestampMilliseconds="true""#
+    r#" SessionID="s" ViewShortName="v" ClassID="c" AllowTimestampMilliseconds="true""#
   } else {
     r#" SessionID="s" ViewShortName="v" ClassID="c""#
   };
