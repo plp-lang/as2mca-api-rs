@@ -65,7 +65,7 @@
 | Ошибка клиента | Когда возникает |
 | --- | --- |
 | `Error::Http` | Ошибка HTTP-запроса, в том числе ответ со статусом `4xx` или `5xx`. |
-| `Error::Api` | В разобранном `<Response>` есть `<Error>`. Поля `message` и `details` берутся из `Error/@Text` и `ServerErrorInfo/@Text`. |
+| `Error::Api` | В разобранном `<Response>` есть `<Error>`. Поле `message` берётся из `Error/@Text`; `details: Option<String>` содержит `ServerErrorInfo/@Text` (в том числе пустую строку) или `None`, если элемента нет. |
 | `Error::XmlSerializeError` | Структуру запроса не удалось сериализовать в XML. |
 | `Error::XmlDeserializeError` | XML-ответ не удалось разобрать как поддерживаемую структуру. |
 | `Error::UnexpectedResponse` | Разобранный ответ содержит другой вариант. Поле `expected` называет ожидаемый вариант, `actual` содержит отладочное представление ответа. |

@@ -17,14 +17,17 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum Error {
   /// Сервер вернул элемент `<Error>` в XML-ответе.
-  #[error("API request failed: code: {status_code}, message: {message}, details: {details}")]
+  #[error(
+    "API request failed: code: {status_code}, message: {message}, details: {details_text}",
+    details_text = .details.as_deref().unwrap_or_default()
+  )]
   Api {
     /// HTTP-статус ответа.
     status_code: reqwest::StatusCode,
     /// Сообщение из `Error/@Text`.
     message: String,
-    /// Подробности из `ServerErrorInfo/@Text`.
-    details: String,
+    /// Подробности из `ServerErrorInfo/@Text`, если элемент `ServerErrorInfo` присутствует.
+    details: Option<String>,
   },
 
   /// Ответ разобран, но содержит вариант, который метод не ожидал.

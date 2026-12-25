@@ -177,9 +177,9 @@ pub struct Error {
   /// Сообщение об ошибке. Если значение не задано, передаётся пустая строка.
   #[serde(rename = "@Text")]
   pub text: String,
-  /// Подробности ошибки. В XML элемент может отсутствовать; эта модель требует его наличия.
-  #[serde(rename = "ServerErrorInfo")]
-  pub body: ServerErrorInfo,
+  /// Подробности ошибки, если сервер передал элемент `ServerErrorInfo`.
+  #[serde(rename = "ServerErrorInfo", skip_serializing_if = "Option::is_none")]
+  pub body: Option<ServerErrorInfo>,
 }
 
 /// Детали серверной ошибки.

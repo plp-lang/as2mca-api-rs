@@ -2134,7 +2134,7 @@ impl Client {
     response_body(parsed).map_err(|err| Error::Api {
       status_code,
       message: err.text,
-      details: err.body.text,
+      details: err.body.map(|info| info.text),
     })
   }
 }

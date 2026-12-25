@@ -37,8 +37,8 @@ async fn authbasic_propagates_unauthorized_status() {
 }
 
 #[tokio::test]
-async fn session_init_returns_api_error() {
-  let (server, client) = fixtures::session_init(fixtures::LOGIN_ERROR_XML).await;
+async fn session_init_returns_api_error_without_server_error_info() {
+  let (server, client) = fixtures::session_init(fixtures::ERROR_WITHOUT_DETAILS_XML).await;
 
   let result = client.session_init(None).await;
 
@@ -48,6 +48,7 @@ async fn session_init_returns_api_error() {
       result,
       Err(Error::Api {
         status_code: StatusCode::OK,
+        details: None,
         ..
       })
     ),
@@ -73,7 +74,7 @@ async fn disconnect_decodes_bad_session_api_error() {
   };
   assert_eq!(status_code, StatusCode::OK);
   assert_ne!(message, "");
-  assert_ne!(details, "");
+  assert!(details.is_some_and(|text| !text.is_empty()));
 }
 
 #[tokio::test]
@@ -121,8 +122,9 @@ async fn system_help_system_info_get_returns_api_error_when_help_is_not_installe
       result,
       Err(Error::Api {
         status_code: StatusCode::OK,
+        details: Some(ref text),
         ..
-      })
+      }) if text.is_empty()
     ),
     "{result:?}"
   );

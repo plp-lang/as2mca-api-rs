@@ -12,7 +12,7 @@
 | [`Response` (результат команды)](#xml-response-результат-команды) | ⚠️ | `Response` разбирает варианты из `ResponseBody`. |
 | [`CompositeRequest`](#xml-compositerequest) | ❌ | Нет пакетной отправки. |
 | [`CompositeResponse`](#xml-compositeresponse) | ❌ | Нет разбора пакетного ответа. |
-| [`Error`](#xml-error) | ⚠️ | `Error` читает `@Text` и требует `ServerErrorInfo`; `@Flags` не сохраняется. |
+| [`Error`](#xml-error) | ⚠️ | `Error` читает `@Text` и необязательный `ServerErrorInfo`; `@Flags` не сохраняется. |
 | [`ServerErrorInfo`](#xml-servererrorinfo) | ✅ | `ServerErrorInfo`. |
 | [`NotFound`](#xml-notfound) | ✅ | `ResponseBody::NotFound`; `Client::class_get` возвращает `None`. |
 | [`Response` (ошибка HTTP 500)](#xml-response-ошибка-http-500) | ⚠️ | HTTP-ошибка возвращается как `Error::Http`, XML не разбирается. |
@@ -93,8 +93,8 @@ Rust: [`responses::Error`](../../src/responses.rs). Структура ошиб�
 pub struct Error {
   #[serde(rename = "@Text")]
   pub text: String,
-  #[serde(rename = "ServerErrorInfo")]
-  pub body: ServerErrorInfo,
+  #[serde(rename = "ServerErrorInfo", skip_serializing_if = "Option::is_none")]
+  pub body: Option<ServerErrorInfo>,
 }
 ```
 
@@ -102,7 +102,7 @@ pub struct Error {
 | ----------------- | ----------------------------------------- | ----------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@Text`           | `string`                                  | `String`          | `1`       | Сообщение об ошибке. Если значение не задано, передаётся пустая строка.                                                                        |
 | `@Flags`          | `string`                                  | —                 | `0..1`    | Флаги через `\|`: `ObjectLocked`, `PasswordExpired`, `BadSession`, `SessionRemoved`, `SignRequired`, `SessionsExceed`, `UserDefinedException`. |
-| `ServerErrorInfo` | [`ServerErrorInfo`](#xml-servererrorinfo) | `ServerErrorInfo` | `0..1`    | Подробности ошибки, если их добавил сервер.                                                                                                    |
+| `ServerErrorInfo` | [`ServerErrorInfo`](#xml-servererrorinfo) | `Option<ServerErrorInfo>` | `0..1`    | Подробности ошибки, если их добавил сервер. |
 
 <a name="xml-notfound"></a>
 

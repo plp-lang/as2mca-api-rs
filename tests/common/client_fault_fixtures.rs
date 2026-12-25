@@ -7,6 +7,7 @@ use crate::wiremock_support::{SET_SESSION_COOKIE, api_request, auth_request, moc
 pub const INACTIVE_SESSION_ID: &str = "0123456789abcdef0123456789abcdef";
 pub const LOGIN_ERROR_XML: &str =
   r#"<Response><Error Text="Вход отклонён"><ServerErrorInfo Text="Доступ запрещён"/></Error></Response>"#;
+pub const ERROR_WITHOUT_DETAILS_XML: &str = r#"<Response><Error Text="Вход отклонён"/></Response>"#;
 pub const DISCONNECT_ERROR_XML: &str = r#"<Response>
   <Error Text="Сессия недействительна" Flags="BadSession"><ServerErrorInfo Text="Сессия закрыта"/></Error>
 </Response>"#;
