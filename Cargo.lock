@@ -22,7 +22,7 @@ dependencies = [
 
 [[package]]
 name = "as2mca-api"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "quick-xml",
  "reqwest",

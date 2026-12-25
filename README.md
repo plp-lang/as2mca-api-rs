@@ -82,7 +82,7 @@
 ```toml
 [dependencies]
 tokio = { version = "1", features = ["full"] }
-as2mca-api = "0.6"
+as2mca-api = "0.7"
 ```
 
 ### Пример 1

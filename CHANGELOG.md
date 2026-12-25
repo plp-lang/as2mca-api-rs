@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+### Исправлено
+
+- **Несовместимое изменение:** поле `hint` в `ViewDataGet` и `ViewDataGetCancelable` теперь имеет тип `Option<&str>` (в `requests::owned` — `Option<String>`). По умолчанию атрибут `Hint` не отправляется. Чтобы сохранить прежнее поведение, явно передайте `Some("FIRST_ROWS")` (или `Some("FIRST_ROWS".to_owned())` для владеющей модели).
+- **Несовместимое изменение:** `Column::qual` теперь имеет тип `Option<String>`. Метаданные колонки успешно разбираются, даже если XML-атрибут `Qual` отсутствует.
+- **Несовместимое изменение:** `responses::Error::body` теперь имеет тип `Option<ServerErrorInfo>`, а `Error::Api::details` — `Option<String>`. Если сервер не передал `ServerErrorInfo`, клиент возвращает `Error::Api` с `details: None`.
+
 ## [0.6.0] - 2026-12-23
 
 ### Добавлено
